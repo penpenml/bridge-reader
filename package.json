@@ -1,0 +1,24 @@
+{
+  "name": "bridge-reader",
+  "version": "1.0.0",
+  "description": "K-12 AI-assisted English reading app for ESL kids — adjustable word difficulty, story world, and embodied vocabulary practice (“Act it out”). Latest playable build is **v28** (v27 game layer + act-it-out beats).",
+  "main": "index.js",
+  "scripts": {
+    "demo-check": "node tools/demo-check.mjs",
+    "demo-check:headed": "node tools/demo-check.mjs --headed"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/penpenml/bridge-reader.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/penpenml/bridge-reader/issues"
+  },
+  "homepage": "https://github.com/penpenml/bridge-reader#readme",
+  "devDependencies": {
+    "playwright": "^1.49.1"
+  }
+}

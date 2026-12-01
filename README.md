@@ -62,6 +62,17 @@ Quick checks used for PR 2:
 - [x] `GET /` and `GET /site/` return 200 over `python3 -m http.server`
 - [x] Headless load: `document.documentElement.worldon`, map thumb SVG in `#screen` (opens on map like v28)
 
+### Parity check (`site/` vs `legacy/story-world-v28.html`)
+
+With the dev server running on port 8765:
+
+```bash
+npm install
+npm run demo-check
+```
+
+Playwright opens both URLs, compares map HUD (`gprog` / `gpgoal`), next-pin `.next`, and `br4_*` shapes for fresh load and newsroom-cleared save. Screenshots land in the Project store `media/` (override with `DEMO_CHECK_MEDIA=/path`).
+
 Full manual checklist (map, reader, game, act, persistence) is in the store doc; run before release.
 
 ## Legacy policy

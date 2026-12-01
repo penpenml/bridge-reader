@@ -82,13 +82,22 @@ def split_css(blocks: list[str]) -> dict[str, str]:
         game_css = ""
         act_css = world_block[w_v28:].strip() if w_v28 >= 0 else ""
 
-    return {
+    out = {
         "tokens.css": tokens,
         "reader.css": reader_css,
         "world.css": world_css,
         "game.css": game_css,
         "act.css": act_css,
     }
+    if len(game_css) < 500:
+        raise SystemExit(
+            "game.css split looks empty — check v27/v28 markers in split_css()"
+        )
+    if len(act_css) < 200:
+        raise SystemExit(
+            "act.css split looks empty — check v28 marker in split_css()"
+        )
+    return out
 
 
 def find_bindings(code: str) -> list[str]:
@@ -157,6 +166,17 @@ def main() -> None:
     )
 
     runtime = script[data_end:]
+    resume_guard = (
+        "// Resume safety: if any chapter is solved but training wasn’t finished, don’t keep the map tut-locked.\n"
+        "if(WG.mascot&&WG.tut>0&&WG.tut<9&&WORDER.some(k=>WS.clear[k])){WG.tut=9;saveG()}\n"
+    )
+    save_g = "const saveG=()=>store.set(\"game\",WG);"
+    if save_g in runtime and resume_guard.strip().split("\n")[1] not in runtime:
+        runtime = runtime.replace(
+            save_g,
+            save_g + "\n" + resume_guard,
+            1,
+        )
     write(
         SITE / "js/app.js",
         'import { store } from "./store.js";\n'

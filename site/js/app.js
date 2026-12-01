@@ -1456,6 +1456,8 @@ openWorld("map");
 (function(){
 const WG=Object.assign({mascot:null,mname:"",stars:0,tut:0,snd:1,asks:{},objs:{},sec:{},seenItems:{},stage:0,boss:{},mystery:0,award:0},store.get("game",{}));
 const saveG=()=>store.set("game",WG);
+// Resume safety: if any chapter is solved but training wasn’t finished, don’t keep the map tut-locked.
+if(WG.mascot&&WG.tut>0&&WG.tut<9&&WORDER.some(k=>WS.clear[k])){WG.tut=9;saveG()}
 const G={readStart:0,readWords:new Set(),nexts:[],lastBoss:0,q:[],busy:false,cur:null,pendObj:null};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
