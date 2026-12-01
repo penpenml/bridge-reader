@@ -64,10 +64,23 @@ def split_css(blocks: list[str]) -> dict[str, str]:
     reader_css = reader[tokens_end:].strip()
 
     w_v27 = world_block.find("/* ---------- v27 game layer:")
-    w_v28 = world_block.find("/* ---------- v28: Act it out")
+    w_v28 = -1
+    for needle in ("/* ---------- v28: Act it out", "/* v28: Act it out"):
+        w_v28 = world_block.find(needle)
+        if w_v28 >= 0:
+            break
+    if w_v28 < 0:
+        w_v28 = world_block.find("#actlayer")
     world_css = world_block[:w_v27].strip() if w_v27 >= 0 else world_block
-    game_css = world_block[w_v27:w_v28].strip() if w_v27 >= 0 and w_v28 >= 0 else ""
-    act_css = world_block[w_v28:].strip() if w_v28 >= 0 else ""
+    if w_v27 >= 0 and w_v28 >= 0:
+        game_css = world_block[w_v27:w_v28].strip()
+        act_css = world_block[w_v28:].strip()
+    elif w_v27 >= 0:
+        game_css = world_block[w_v27:].strip()
+        act_css = ""
+    else:
+        game_css = ""
+        act_css = world_block[w_v28:].strip() if w_v28 >= 0 else ""
 
     return {
         "tokens.css": tokens,
