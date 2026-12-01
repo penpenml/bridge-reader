@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Gerontonomia Story</title>
+  <meta name="claude:viewport-fit-sides" content="cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/reader.css">
+  <link rel="stylesheet" href="css/world.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/act.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">Bridge <mark>Reader</mark></div>
+    <button class="toggle" id="zhToggle" aria-pressed="false">中文提示</button>
+  </div>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <main class="card" id="screen" aria-live="polite"></main>
+  <div class="nav" id="nav">
+    <button class="btn" id="back">Back</button>
+    <span class="why" id="why"></span>
+    <button class="btn primary" id="next">Next</button>
+  </div>
+</div>
+<div class="floatbar" id="floatbar" hidden>
+  <button class="lay" data-layer="p" aria-pressed="false"><i style="background:var(--hi)"></i>Plain</button>
+  <button id="pageBtn" aria-pressed="false">Whole page</button>
+  <span class="fsep"></span>
+  <button class="lay" data-layer="g" aria-pressed="false"><i style="background:var(--rose)"></i>Gist</button>
+  <button class="lay" data-layer="s" aria-pressed="false" id="structBtn" hidden><i style="background:var(--legend)"></i>Structure</button>
+</div>
+<div id="lens" hidden><span class="ltag" id="ltag"></span><button id="lgrip" aria-label="Move the lens">↕</button></div>
+<div class="overlay" id="overlay" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<script type="module" src="js/boot.js"></script>
+</body>
+</html>
