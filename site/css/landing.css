@@ -113,50 +113,45 @@
 
 .features {
   display: grid;
-  gap: 24px;
+  gap: clamp(28px, 4vw, 40px);
   margin-bottom: clamp(36px, 5vw, 52px);
 }
 
-@media (min-width: 720px) {
-  .features {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
-}
-
 .feature {
-  display: grid;
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 3vw, 24px);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r);
-  padding: clamp(18px, 3vw, 26px);
-}
-
-@media (min-width: 640px) {
-  .feature {
-    grid-template-columns: minmax(140px, 200px) 1fr;
-    align-items: start;
-    gap: 22px;
-  }
+  padding: clamp(18px, 3vw, 28px);
 }
 
 .feature-visual {
-  aspect-ratio: 4 / 3;
-  border-radius: 10px;
+  width: 100%;
+  margin: 0;
+  border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--sunk);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
+  line-height: 0;
 }
 
 .feature-visual img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  max-height: min(52vw, 520px);
+  object-fit: contain;
+  object-position: center top;
   display: block;
+  margin: 0 auto;
+  background: var(--sunk);
+}
+
+@media (min-width: 720px) {
+  .feature-visual img {
+    max-height: 480px;
+  }
 }
 
 .feature-visual.placeholder {
@@ -258,11 +253,7 @@
 }
 
 .honest p {
-  margin: 0 0 16px;
-}
-
-.honest .cta-row {
-  margin-top: 8px;
+  margin: 0;
 }
 
 .landing-footer {

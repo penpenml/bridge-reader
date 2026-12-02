@@ -36,7 +36,7 @@
 
     <article class="feature">
       <div class="feature-visual">
-        <img src="img/feat-lens.png" width="400" height="300" alt="Original article text with Plain lens highlighting a sentence">
+        <img src="img/feat-lens.png" alt="Original article text with Plain lens highlighting a sentence" loading="lazy" decoding="async">
       </div>
       <div>
         <h3>The writer’s words stay the default</h3>
@@ -46,7 +46,7 @@
 
     <article class="feature">
       <div class="feature-visual">
-        <img src="img/feat-word.png" width="400" height="300" alt="Word card with meaning and Chinese gloss">
+        <img src="img/feat-word.png" alt="Word card with meaning and Chinese gloss" loading="lazy" decoding="async">
       </div>
       <div>
         <h3>Help at the exact stuck word</h3>
@@ -56,7 +56,7 @@
 
     <article class="feature">
       <div class="feature-visual">
-        <img src="img/feat-map.png" width="400" height="300" alt="Seven-place story map around the article">
+        <img src="img/feat-map.png" alt="Seven-place story map around the article" loading="lazy" decoding="async">
       </div>
       <div>
         <h3>A story world around that same article</h3>
@@ -102,9 +102,6 @@
   <section class="honest" aria-labelledby="honest-heading">
     <h2 id="honest-heading">Honest demo note</h2>
     <p>This build uses one hardcoded New York Times article and authored word cards. Progress is saved only in this browser. There is no sign-in and <strong>no AI</strong> in this demo — help is scripted content, not a live model.</p>
-    <div class="cta-row">
-      <a class="cta-primary" id="cta-play-bottom" href="play.html">Enter the story world</a>
-    </div>
   </section>
 
   <footer class="landing-footer">
@@ -124,9 +121,7 @@
   }
   var label = hasSave() ? "Continue the story" : "Enter the story world";
   var a = document.getElementById("cta-play");
-  var b = document.getElementById("cta-play-bottom");
   if (a) a.textContent = label;
-  if (b) b.textContent = label;
 })();
 </script>
 </body>
