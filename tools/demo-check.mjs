@@ -21,7 +21,9 @@ const headed = args.includes("--headed");
 const quickOnly = args.includes("--quick");
 
 const URLS = {
-  site: `${base}/site/`,
+  landing: `${base}/site/`,
+  root: `${base}/`,
+  site: `${base}/site/play.html`,
   legacy: `${base}/legacy/story-world-v29.html`,
 };
 
@@ -786,6 +788,59 @@ async function runReaderUiChecks(browser) {
   return out;
 }
 
+async function runLandingChecks(ctx) {
+  const out = { checks: {} };
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    try {
+      localStorage.clear();
+    } catch (_) {}
+  });
+  await page.goto(URLS.landing, { waitUntil: "domcontentloaded" });
+  out.checks.title = await page.title();
+  out.checks.hasBridgeReader = /Bridge Reader/i.test(out.checks.title);
+  const cta = page.locator("#cta-play");
+  out.checks.ctaHref = await cta.getAttribute("href");
+  out.checks.ctaTextFresh = (await cta.textContent())?.trim();
+  out.checks.noBoot = await page.evaluate(
+    () => !document.querySelector('script[src*="boot.js"]')
+  );
+  out.checks.noWorldon = await page.evaluate(
+    () => !document.documentElement.classList.contains("worldon")
+  );
+  const freshOk =
+    out.checks.hasBridgeReader &&
+    out.checks.ctaHref === "play.html" &&
+    /Enter the story world/i.test(out.checks.ctaTextFresh || "") &&
+    out.checks.noBoot &&
+    out.checks.noWorldon;
+  await page.close();
+
+  const continuePage = await ctx.newPage();
+  await continuePage.addInitScript(() => {
+    localStorage.setItem(
+      "br4_game",
+      JSON.stringify({ mascot: "inky", mname: "Inky", tut: 9 })
+    );
+  });
+  await continuePage.goto(URLS.landing, { waitUntil: "domcontentloaded" });
+  out.checks.ctaContinue = (await continuePage.locator("#cta-play").textContent())?.trim();
+  const continueOk = /Continue the story/i.test(out.checks.ctaContinue || "");
+
+  const rootPage = await ctx.newPage();
+  await rootPage.goto(URLS.root, { waitUntil: "domcontentloaded" });
+  await rootPage.waitForTimeout(300);
+  out.checks.rootTitle = await rootPage.title();
+  const onLanding =
+    /Bridge Reader/i.test(out.checks.rootTitle) &&
+    !(await rootPage.evaluate(() => document.documentElement.classList.contains("worldon")));
+  await continuePage.close();
+  await rootPage.close();
+
+  const pass = freshOk && continueOk && onLanding;
+  return { pass, onLanding, ...out };
+}
+
 async function runQuickMap(page, url, name) {
   await page.evaluate(() => {
     sessionStorage.removeItem("br4_demo_check_clear");
@@ -822,6 +877,12 @@ async function main() {
   await installFreshStorageOnce(legacyPage);
 
   const results = { pass: true, phases: [] };
+
+  if (!args.includes("--reader-only")) {
+    const landing = await runLandingChecks(ctx);
+    if (!landing.pass) results.pass = false;
+    results.phases.push({ phase: "landing-cta", pass: landing.pass, ...landing });
+  }
 
   if (!quickOnly && !args.includes("--reader-only")) {
     const duoPage = await ctx.newPage();

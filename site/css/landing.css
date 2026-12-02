@@ -1,0 +1,287 @@
+/* Bridge Reader static landing — uses tokens.css variables only */
+
+.landing {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 48px) max(16px, env(safe-area-inset-left, 0px)) 72px;
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+.landing-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: clamp(28px, 5vw, 48px);
+}
+
+.landing-header .brand {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(22px, 3.5vw, 26px);
+}
+
+.landing-header .brand mark {
+  background: linear-gradient(transparent 55%, var(--hi) 55%);
+  color: inherit;
+  padding: 0 3px;
+}
+
+.landing-header .meta {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.hero {
+  margin-bottom: clamp(36px, 6vw, 56px);
+}
+
+.hero h1 {
+  font-size: clamp(1.65rem, 4.2vw, 2.35rem);
+  font-weight: 800;
+  max-width: 22ch;
+  margin-bottom: 16px;
+}
+
+.hero .sub {
+  font-size: clamp(1rem, 2vw, 1.12rem);
+  color: var(--muted);
+  max-width: 42ch;
+  line-height: 1.55;
+  margin-bottom: 24px;
+}
+
+.hero .demo-note {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 12px;
+}
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+}
+
+.cta-primary {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 12px;
+  padding: 12px 22px;
+  transition: filter 0.15s;
+}
+
+.cta-primary:hover {
+  filter: brightness(1.06);
+}
+
+.cta-primary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.bind {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: clamp(18px, 3vw, 28px);
+  margin-bottom: clamp(32px, 5vw, 48px);
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.bind p {
+  margin: 0 0 0.75em;
+}
+
+.bind p:last-child {
+  margin-bottom: 0;
+}
+
+.section-title {
+  font-size: clamp(1.15rem, 2.5vw, 1.35rem);
+  font-weight: 800;
+  margin-bottom: 20px;
+}
+
+.features {
+  display: grid;
+  gap: 24px;
+  margin-bottom: clamp(36px, 5vw, 52px);
+}
+
+@media (min-width: 720px) {
+  .features {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+
+.feature {
+  display: grid;
+  gap: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: clamp(18px, 3vw, 26px);
+}
+
+@media (min-width: 640px) {
+  .feature {
+    grid-template-columns: minmax(140px, 200px) 1fr;
+    align-items: start;
+    gap: 22px;
+  }
+}
+
+.feature-visual {
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--sunk);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.feature-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.feature-visual.placeholder {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
+  padding: 12px;
+  line-height: 1.4;
+}
+
+.feature h3 {
+  font-size: 1.1rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.feature p {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.feature ul {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.feature ul li {
+  margin-bottom: 4px;
+}
+
+.session {
+  margin-bottom: clamp(32px, 5vw, 48px);
+}
+
+.session ol {
+  margin: 0;
+  padding-left: 1.35em;
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.session ol li {
+  margin-bottom: 8px;
+}
+
+.session .aside {
+  margin-top: 14px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.also {
+  margin-bottom: clamp(32px, 5vw, 48px);
+}
+
+.also ul {
+  display: grid;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+@media (min-width: 560px) {
+  .also ul {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.also li::before {
+  content: "· ";
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.audience,
+.honest {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: clamp(18px, 3vw, 26px);
+  margin-bottom: 24px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.honest h2 {
+  font-size: 1.05rem;
+  margin-bottom: 10px;
+}
+
+.honest p {
+  margin: 0 0 16px;
+}
+
+.honest .cta-row {
+  margin-top: 8px;
+}
+
+.landing-footer {
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+  font-size: 14px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+}
+
+.landing-footer a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.landing-footer a:hover {
+  text-decoration: underline;
+}

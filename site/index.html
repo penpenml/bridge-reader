@@ -3,41 +3,131 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Gerontonomia Story</title>
-  <meta name="claude:viewport-fit-sides" content="cover">
+  <title>Bridge Reader</title>
+  <meta name="description" content="Stay with the real article. Get help at the word that stops you. A browser demo around one New York Times article.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap">
   <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/reader.css">
-  <link rel="stylesheet" href="css/world.css">
-  <link rel="stylesheet" href="css/game.css">
-  <link rel="stylesheet" href="css/act.css">
-  <link rel="stylesheet" href="css/duo.css">
+  <link rel="stylesheet" href="css/landing.css">
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
+<div class="landing">
+  <header class="landing-header">
     <div class="brand">Bridge <mark>Reader</mark></div>
-    <button class="toggle" id="zhToggle" aria-pressed="false">中文提示</button>
-  </div>
-  <div class="dots" id="dots" aria-hidden="true"></div>
-  <main class="card" id="screen" aria-live="polite"></main>
-  <div class="nav" id="nav">
-    <button class="btn" id="back">Back</button>
-    <span class="why" id="why"></span>
-    <button class="btn primary" id="next">Next</button>
-  </div>
+    <p class="meta">Prototype demo · one NYT article · nothing to install</p>
+  </header>
+
+  <section class="hero" aria-labelledby="hero-heading">
+    <h1 id="hero-heading">Stay with the real article. Get help at the word that stops you.</h1>
+    <p class="sub">A short demo of Bridge Reader, built around one New York Times article. No sign-in. No timer.</p>
+    <div class="cta-row">
+      <a class="cta-primary" id="cta-play" href="play.html">Enter the story world</a>
+    </div>
+    <p class="demo-note">Opens in your browser. Progress stays on this device.</p>
+  </section>
+
+  <section class="bind" aria-label="Why this exists">
+    <p>Many ESL readers are stuck between grade-level texts they cannot finish and tools that rewrite or finish the work for them.</p>
+    <p>Bridge Reader keeps the writer’s words in front of you, offers help at the exact word that stops you, and wraps the same article in a story world so you can explore, act ideas out, and come back to check the vocabulary later.</p>
+  </section>
+
+  <section class="features" aria-labelledby="features-heading">
+    <h2 id="features-heading" class="section-title">What this demo does</h2>
+
+    <article class="feature">
+      <div class="feature-visual">
+        <img src="img/feat-lens.png" width="400" height="300" alt="Original article text with Plain lens highlighting a sentence">
+      </div>
+      <div>
+        <h3>The writer’s words stay the default</h3>
+        <p>You read the original article. Easier wording is a lens you turn on — Plain or Gist — not a different text you get stuck in.</p>
+      </div>
+    </article>
+
+    <article class="feature">
+      <div class="feature-visual">
+        <img src="img/feat-word.png" width="400" height="300" alt="Word card with meaning and Chinese gloss">
+      </div>
+      <div>
+        <h3>Help at the exact stuck word</h3>
+        <p>Tap a hard word in the article for a short card: meaning, a Chinese gloss, an example, and a ladder from a kid word to the grown-up one. This build includes <strong>91</strong> authored word cards.</p>
+      </div>
+    </article>
+
+    <article class="feature">
+      <div class="feature-visual">
+        <img src="img/feat-map.png" width="400" height="300" alt="Seven-place story map around the article">
+      </div>
+      <div>
+        <h3>A story world around that same article</h3>
+        <p>Visit <strong>seven places</strong> on a map, talk to people in the news, then open the real paragraphs that belong to each place. After training you can wander — there is no countdown clock.</p>
+        <ul>
+          <li><strong>Act it out:</strong> short drag-and-drop rounds that let you feel hard ideas with your hands (for example, sharing a pie for “zero-sum”).</li>
+          <li><strong>Nova &amp; Quinn:</strong> a reporter who helps you choose where to go next, and a critic who asks authored “hard questions” about evidence and sources. Answers go into Quinn’s question deck. No wrong answers — all scripted, not AI.</li>
+        </ul>
+      </div>
+    </article>
+  </section>
+
+  <section class="session" aria-labelledby="session-heading">
+    <h2 id="session-heading" class="section-title">A session, step by step</h2>
+    <ol>
+      <li>Pick a mascot and step through a short training path in the Newsroom.</li>
+      <li>Travel the map and talk to people at each place.</li>
+      <li>Read the real article paragraphs where they belong in the story.</li>
+      <li>Use the red sheet and optional quiz when you finish a part — spaced review lives in this browser.</li>
+    </ol>
+    <p class="aside">No timer. Explore after training at your own pace.</p>
+  </section>
+
+  <section class="also" aria-labelledby="also-heading">
+    <h2 id="also-heading" class="section-title">Also in the demo</h2>
+    <ul>
+      <li>Plain, Gist, Structure, and Deep reading lenses</li>
+      <li>Make it mine — your words or drawing shown first later</li>
+      <li>Highlights, underlines, and comments on selected text</li>
+      <li>Red sheet + later quiz with spaced review (0, 1, 3, 7, 14 days)</li>
+      <li>Optional preview, prediction, logic question, and short summary</li>
+      <li>Studio, stars, and reporter ranks (kept small)</li>
+      <li>Chief Hornbeak if you rush — still no clock to beat</li>
+      <li>Optional 中文 hints in the demo (toggle in the game)</li>
+    </ul>
+  </section>
+
+  <section class="audience" aria-labelledby="audience-heading">
+    <h2 id="audience-heading" class="section-title">Who it’s for</h2>
+    <p>Parents, tutors, and cram schools helping ESL students in grades 3–8 with grade-level reading. This page is a prototype demo — not a class roster or account system.</p>
+  </section>
+
+  <section class="honest" aria-labelledby="honest-heading">
+    <h2 id="honest-heading">Honest demo note</h2>
+    <p>This build uses one hardcoded New York Times article and authored word cards. Progress is saved only in this browser. There is no sign-in and <strong>no AI</strong> in this demo — help is scripted content, not a live model.</p>
+    <div class="cta-row">
+      <a class="cta-primary" id="cta-play-bottom" href="play.html">Enter the story world</a>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <span>Bridge Reader · prototype demo</span>
+    <a href="play.html">Open the story world</a>
+    <a href="https://github.com/penpenml/bridge-reader">GitHub</a>
+  </footer>
 </div>
-<div class="floatbar" id="floatbar" hidden>
-  <button class="lay" data-layer="p" aria-pressed="false"><i style="background:var(--hi)"></i>Plain</button>
-  <button id="pageBtn" aria-pressed="false">Whole page</button>
-  <span class="fsep"></span>
-  <button class="lay" data-layer="g" aria-pressed="false"><i style="background:var(--rose)"></i>Gist</button>
-  <button class="lay" data-layer="s" aria-pressed="false" id="structBtn" hidden><i style="background:var(--legend)"></i>Structure</button>
-</div>
-<div id="lens" hidden><span class="ltag" id="ltag"></span><button id="lgrip" aria-label="Move the lens">↕</button></div>
-<div class="overlay" id="overlay" hidden></div>
-<div class="toast" id="toast" hidden></div>
-<script type="module" src="js/boot.js"></script>
+<script>
+(function () {
+  function hasSave() {
+    try {
+      return !!(localStorage.getItem("br4_world") || localStorage.getItem("br4_game"));
+    } catch (e) {
+      return false;
+    }
+  }
+  var label = hasSave() ? "Continue the story" : "Enter the story world";
+  var a = document.getElementById("cta-play");
+  var b = document.getElementById("cta-play-bottom");
+  if (a) a.textContent = label;
+  if (b) b.textContent = label;
+})();
+</script>
 </body>
 </html>

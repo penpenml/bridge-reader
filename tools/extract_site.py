@@ -124,7 +124,7 @@ def import_destructure(names: list[str], source: str = "_data") -> str:
     return f"const {{\n  {',\n  '.join(names)},\n}} = {source};\n"
 
 
-def build_index_html(body: str) -> str:
+def build_play_html(body: str) -> str:
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -215,8 +215,9 @@ def main() -> None:
             "Implementation is in `../app.js` until a follow-up splits cross-layer `globalThis` hooks.\n",
         )
 
-    write(SITE / "index.html", build_index_html(body))
-    print(f"Wrote site/ under {SITE}")
+    # Game shell lives at play.html; landing index.html is hand-maintained.
+    write(SITE / "play.html", build_play_html(body))
+    print(f"Wrote site/ under {SITE} (play.html; landing index.html not overwritten)")
 
 
 if __name__ == "__main__":
