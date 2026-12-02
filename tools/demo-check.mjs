@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Parity: site/ vs legacy/story-world-v28.html
+ * Parity: site/ vs legacy/story-world-v29.html (+ v29 duo checks on site/)
  * Usage: node tools/demo-check.mjs [--base URL] [--headed] [--quick]
  */
 import { chromium } from "playwright";
@@ -22,18 +22,27 @@ const quickOnly = args.includes("--quick");
 
 const URLS = {
   site: `${base}/site/`,
-  legacy: `${base}/legacy/story-world-v28.html`,
+  legacy: `${base}/legacy/story-world-v29.html`,
 };
 
 /** Keys we expect to match after the same scripted journey */
-const BR4_WATCH = ["br4_world", "br4_game", "br4_act", "br4_mem", "br4_marks"];
+const BR4_WATCH = ["br4_world", "br4_game", "br4_act", "br4_mem", "br4_marks", "br4_duo"];
 
 function stripVolatile(obj) {
   if (obj === null || typeof obj !== "object") return obj;
   if (Array.isArray(obj)) return obj.map(stripVolatile);
   const out = {};
   for (const [k, v] of Object.entries(obj)) {
-    if (k === "t" || k === "readStart" || k === "nexts" || k === "lastBoss" || k === "stars")
+    if (
+      k === "t" ||
+      k === "readStart" ||
+      k === "nexts" ||
+      k === "lastBoss" ||
+      k === "boss" ||
+      k === "stars" ||
+      k === "at" ||
+      k === "asks"
+    )
       continue;
     if (k === "img" && typeof v === "string" && v.startsWith("data:")) {
       out[k] = "<data-url>";
@@ -69,7 +78,7 @@ function diffBr4(a, b) {
     if (!k.startsWith("br4_")) continue;
     const sa = JSON.stringify(stripVolatile(a[k]));
     const sb = JSON.stringify(stripVolatile(b[k]));
-    if (sa !== sb) diffs.push(`${k}: site=${sa?.slice(0, 80)} legacy=${sb?.slice(0, 80)}`);
+    if (sa !== sb) diffs.push(`${k}: site=${sa} legacy=${sb}`);
   }
   return diffs;
 }
@@ -429,6 +438,354 @@ async function runFullJourney(page, url, name) {
   };
 }
 
+async function runV29DuoChecks(page) {
+  mkdirSync(MEDIA, { recursive: true });
+  await installFreshStorageOnce(page);
+  await page.goto(URLS.site, { waitUntil: "domcontentloaded" });
+  await waitMap(page);
+  await pickBuddyIfNeeded(page);
+
+  await page.evaluate(() => {
+    const g = JSON.parse(localStorage.getItem("br4_game") || "null") || {
+      mascot: "inky",
+      mname: "Inky",
+      tut: 2,
+      snd: 0,
+      stars: 0,
+      asks: {},
+      objs: {},
+      sec: {},
+      seenItems: {},
+      stage: 0,
+      boss: {},
+    };
+    g.tut = 2;
+    g.mascot = g.mascot || "inky";
+    localStorage.setItem("br4_game", JSON.stringify(g));
+    const w = JSON.parse(localStorage.getItem("br4_world") || "{}");
+    w.seen = 1;
+    localStorage.setItem("br4_world", JSON.stringify(w));
+    localStorage.removeItem("br4_duo");
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await waitMap(page);
+  await page.evaluate(() => document.querySelector('[data-wgo="newsroom"]')?.click());
+  await page.waitForTimeout(700);
+  await closeTopModals(page);
+  const trainingOk = await page.evaluate(() => {
+    const duo = JSON.parse(localStorage.getItem("br4_duo") || "{}");
+    if (duo.hud?.newsroom) return false;
+    const wdlg = document.getElementById("wdlg");
+    if (!wdlg || wdlg.hidden) return true;
+    const text = wdlg.textContent || "";
+    if (document.querySelector("#wdlg [data-dlead]") && /Where do we start/i.test(text)) return false;
+    return true;
+  });
+  const trainShot = join(MEDIA, "v29-site-training-no-huddle.png");
+  await page.screenshot({ path: trainShot, fullPage: false });
+
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.setItem("br4_demo_check_clear", "1");
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await waitMap(page);
+  await pickBuddyIfNeeded(page);
+  await skipTraining(page);
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "br4_duo",
+      JSON.stringify({ hud: { newsroom: 1 }, deck: {}, castSeen: 0 })
+    );
+  });
+  await page.evaluate(() => document.querySelector('[data-wgo="newsroom"]')?.click());
+  await page.waitForTimeout(450);
+  await closeTopModals(page);
+  await page.waitForSelector("#wteam", { timeout: 12000 });
+  const teamShot = join(MEDIA, "v29-site-team-bar.png");
+  await page.screenshot({ path: teamShot, fullPage: false });
+  const teamBar = await page.evaluate(() => ({
+    nova: !!document.querySelector("#wteam [data-dnova]"),
+    quinn: !!document.querySelector("#wteam [data-dquinn]"),
+    pocket: !!document.querySelector("#wteam [data-dquinn] .tb"),
+  }));
+
+  await closeTopModals(page);
+  await jsClick(page, '[data-wtalk="editor"]');
+  await page.waitForTimeout(220);
+  for (let i = 0; i < 24; i++) {
+    if (
+      await page
+        .locator("#wdlg.dlg.crit [data-wask]")
+        .isVisible({ timeout: 250 })
+        .catch(() => false)
+    )
+      break;
+    if (
+      await page.locator("#wdlg [data-wnext]").isVisible({ timeout: 250 }).catch(() => false)
+    ) {
+      await jsClick(page, "#wdlg [data-wnext]");
+      await page.waitForTimeout(180);
+    }
+  }
+  await page.waitForSelector("#wdlg.dlg.crit [data-wask]", { timeout: 8000 });
+  const starsBefore = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("br4_game")).stars
+  );
+  await page.locator("#wdlg.dlg.crit [data-wask]").first().click();
+  await page.waitForTimeout(450);
+  const hardQ = await page.evaluate((before) => {
+    const g = JSON.parse(localStorage.getItem("br4_game"));
+    const d = JSON.parse(localStorage.getItem("br4_duo") || "{}");
+    const toasts = [...document.querySelectorAll(".toast")].map((t) => t.textContent || "");
+    const deckKeys = Object.keys(d.deck || {});
+    return {
+      starDelta: g.stars - before,
+      hasDuoDeck: deckKeys.length > 0,
+      goodQToast: toasts.some((t) => /Good question/i.test(t)),
+      hardBanner: toasts.some((t) => /Hard question answered|New kind of question/i.test(t)),
+    };
+  }, starsBefore);
+
+  const pass =
+    trainingOk &&
+    teamBar.nova &&
+    teamBar.quinn &&
+    hardQ.starDelta === 2 &&
+    hardQ.hasDuoDeck &&
+    !hardQ.goodQToast;
+
+  return {
+    pass,
+    trainingOk,
+    teamBar,
+    hardQ,
+    teamShot,
+    trainShot,
+  };
+}
+
+/** Newsroom pin must stay map-anchored while tutorial adds .tutok (not flow to bottom-right). */
+async function checkNewsroomPinPosition(page) {
+  return page.evaluate(() => {
+    const el = document.querySelector('.pin[data-wgo="newsroom"]');
+    const stage = el?.closest(".stage.map");
+    if (!el || !stage) return { ok: false, reason: "missing-pin" };
+    const r = el.getBoundingClientRect();
+    const sr = stage.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const relTop = (r.top - sr.top) / sr.height;
+    const relLeft = (r.left - sr.left) / sr.width;
+    const ok =
+      cs.position === "absolute" &&
+      relTop < 0.28 &&
+      relLeft > 0.72 &&
+      el.classList.contains("tutok");
+    return { ok, position: cs.position, relTop, relLeft, tutok: el.classList.contains("tutok") };
+  });
+}
+
+/** Scene hotspots (.hs.obj, .hs.read) must stay stage-anchored while tutorial adds .tutok. */
+async function checkTrainingSceneHotspots(page) {
+  const measure = (sel) =>
+    page.evaluate((s) => {
+      const el = document.querySelector(s);
+      const stage = el?.closest(".stage.scn");
+      if (!el || !stage) return { ok: false, reason: "missing", sel: s };
+      const r = el.getBoundingClientRect();
+      const sr = stage.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return {
+        position: cs.position,
+        tutok: el.classList.contains("tutok"),
+        relTop: (r.top - sr.top) / sr.height,
+        relBottom: (r.bottom - sr.top) / sr.height,
+        relLeft: (r.left - sr.left) / sr.width,
+      };
+    }, sel);
+
+  const advanceDlg = async () => {
+    for (let i = 0; i < 15; i++) {
+      const b = page.locator("#wdlg .acts button.tutok:not([data-act]):not([data-wread])");
+      if (!(await b.count())) break;
+      await b.first().click({ force: true });
+      await page.waitForTimeout(160);
+    }
+  };
+
+  await page.locator('.pin[data-wgo="newsroom"]').click({ force: true });
+  await page.waitForTimeout(350);
+  await advanceDlg();
+  await page.waitForTimeout(250);
+
+  const pm = await measure('[data-wobj="screen"]');
+  pm.ok =
+    pm.position === "absolute" &&
+    pm.tutok === true &&
+    pm.relTop >= 0.04 &&
+    pm.relTop <= 0.15 &&
+    pm.relBottom <= 0.65;
+
+  await page.locator('[data-wobj="screen"].tutok').click({ force: true });
+  await page.waitForTimeout(220);
+  await advanceDlg();
+  await page.waitForTimeout(250);
+
+  const door = await measure(".stage [data-wread]");
+  door.ok =
+    door.position === "absolute" &&
+    door.tutok === true &&
+    door.relTop >= 0.55 &&
+    door.relTop <= 0.72 &&
+    door.relBottom <= 0.9;
+
+  return { ok: pm.ok && door.ok, protestMap: pm, storyDoor: door };
+}
+
+const luminance = ([r, g, b]) => {
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+const parseRgb = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+function contrastRatio(fg, bg) {
+  const a = luminance(parseRgb(fg));
+  const b = luminance(parseRgb(bg));
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+const sceneState = (page) =>
+  page.evaluate(() => ({
+    worldVisible: !document.getElementById("world").hidden,
+    isMap: !!document.querySelector("#world .stage.map"),
+    isScene: !!document.querySelector("#world .stage.scn"),
+    place: document.querySelector("#world .stage.scn")?.closest("#world")
+      ? [...document.querySelectorAll("#world [data-wtalk],#world [data-wobj]")]
+          .map((e) => e.dataset.wtalk || e.dataset.wobj)
+          .join(",")
+      : "",
+    title: document.querySelector("#world .whead b, #world .whead h1, #world header b")?.textContent || "",
+  }));
+
+/** Reader banner contrast (dark theme) + "Back to the scene" returns to the originating scene. */
+async function runReaderUiChecks(browser) {
+  const ctx = await browser.newContext({
+    viewport: { width: 1024, height: 767 },
+    colorScheme: "dark",
+  });
+  const out = { pass: true };
+  try {
+    const page = await ctx.newPage();
+    await installFreshStorageOnce(page);
+    await page.goto(URLS.site, { waitUntil: "domcontentloaded" });
+    await waitMap(page);
+    await pickBuddyIfNeeded(page);
+    await waitMap(page);
+    const advance = async () => {
+      for (let i = 0; i < 20; i++) {
+        const b = page.locator("#wdlg .acts button.tutok:not([data-act]):not([data-wread])");
+        if (!(await b.count())) break;
+        await b.first().click({ force: true });
+        await page.waitForTimeout(150);
+      }
+    };
+    await page.locator('.pin[data-wgo="newsroom"]').click({ force: true });
+    await page.waitForTimeout(350);
+    await advance();
+    await page.waitForTimeout(250);
+    await page.locator('[data-wobj="screen"].tutok').click({ force: true });
+    await page.waitForTimeout(250);
+    await advance();
+    await page.waitForTimeout(250);
+    await page.locator(".stage [data-wread].tutok").click({ force: true });
+    await page.waitForSelector("#screen .gcoachr", { timeout: 15000 });
+    await page.waitForTimeout(400);
+
+    const banner = await page.evaluate(() => {
+      const el = document.querySelector("#screen .gcoachr");
+      const p = el.querySelector("p");
+      const cs = (n) => getComputedStyle(n);
+      return {
+        bg: cs(el).backgroundColor,
+        color: cs(p).color,
+        boldColor: cs(p.querySelector("b")).color,
+        boldWeight: cs(p.querySelector("b")).fontWeight,
+      };
+    });
+    banner.ratio = contrastRatio(banner.color, banner.bg);
+    banner.boldRatio = contrastRatio(banner.boldColor, banner.bg);
+    banner.ok = banner.ratio >= 7 && banner.boldRatio >= 7 && +banner.boldWeight >= 600;
+    mkdirSync(MEDIA, { recursive: true });
+    out.bannerShot = join(MEDIA, "v29-training-banner-contrast-fixed.png");
+    await page.locator("#screen .gcoachr").screenshot({ path: out.bannerShot });
+    out.banner = banner;
+
+    await jsClick(page, "#back");
+    await page.waitForTimeout(600);
+    out.trainingBack = await sceneState(page);
+    out.trainingBack.ok = out.trainingBack.isScene && !out.trainingBack.isMap && /editor/.test(out.trainingBack.place);
+
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "br4_game",
+        JSON.stringify({ mascot: "inky", mname: "Inky", tut: 9, snd: 0, stars: 0, asks: {}, objs: {}, sec: {}, seenItems: {}, stage: 0, boss: {} })
+      );
+      localStorage.setItem(
+        "br4_world",
+        JSON.stringify({ seen: 1, tut: 9, intro: { newsroom: 1, paris: 1 }, clear: { newsroom: 1 }, talk: {} })
+      );
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await waitMap(page);
+
+    const openParisReader = async () => {
+      await page.evaluate(() => document.querySelector("[data-wmap]")?.click());
+      await page.waitForTimeout(250);
+      await page.evaluate(() => document.querySelector('[data-wgo="paris"]')?.click());
+      await page.waitForTimeout(450);
+      await closeTopModals(page);
+      await page.waitForSelector(".stage.scn [data-wread]", { timeout: 8000 });
+      await jsClick(page, ".stage [data-wread]");
+      await page.waitForFunction(() => document.body.classList.contains("inscene"), { timeout: 8000 });
+      await page.waitForTimeout(300);
+    };
+    const parisOk = (st) => st.isScene && !st.isMap && /lea/.test(st.place);
+
+    await openParisReader();
+    await jsClick(page, "#back");
+    await page.waitForTimeout(600);
+    out.parisBottomBack = await sceneState(page);
+    out.parisBottomBack.ok = parisOk(out.parisBottomBack);
+    out.backShot = join(MEDIA, "v29-back-to-scene-fixed.png");
+    await page.screenshot({ path: out.backShot, fullPage: false });
+
+    await openParisReader();
+    await toggleLenses(page);
+    await jsClick(page, "#back");
+    await page.waitForTimeout(600);
+    out.parisBackAfterLenses = await sceneState(page);
+    out.parisBackAfterLenses.ok = parisOk(out.parisBackAfterLenses);
+
+    await openParisReader();
+    await jsClick(page, "#screen [data-wback]");
+    await page.waitForTimeout(600);
+    out.parisHeaderBack = await sceneState(page);
+    out.parisHeaderBack.ok = parisOk(out.parisHeaderBack);
+
+    out.pass =
+      banner.ok &&
+      out.trainingBack.ok &&
+      out.parisBottomBack.ok &&
+      out.parisBackAfterLenses.ok &&
+      out.parisHeaderBack.ok;
+  } finally {
+    await ctx.close();
+  }
+  return out;
+}
+
 async function runQuickMap(page, url, name) {
   await page.evaluate(() => {
     sessionStorage.removeItem("br4_demo_check_clear");
@@ -443,7 +800,17 @@ async function runQuickMap(page, url, name) {
     const p = document.querySelector("#world .pin.next");
     return p ? { k: p.dataset.wgo, cls: p.className } : null;
   });
-  return { nextPin, hasGprog: await page.locator(".gprog").isVisible() };
+  const hasGprog = await page.locator(".gprog").isVisible();
+  const newsroomPin =
+    name === "site" ? await checkNewsroomPinPosition(page) : { ok: true, skipped: true };
+  const sceneHotspots =
+    name === "site" ? await checkTrainingSceneHotspots(page) : { ok: true, skipped: true };
+  return {
+    nextPin,
+    hasGprog,
+    newsroomPin,
+    sceneHotspots,
+  };
 }
 
 async function main() {
@@ -456,7 +823,20 @@ async function main() {
 
   const results = { pass: true, phases: [] };
 
-  if (!quickOnly) {
+  if (!quickOnly && !args.includes("--reader-only")) {
+    const duoPage = await ctx.newPage();
+    await installFreshStorageOnce(duoPage);
+    const duo = await runV29DuoChecks(duoPage);
+    await duoPage.close();
+    if (!duo.pass) results.pass = false;
+    results.phases.push({
+      phase: "duo-v29-site",
+      pass: duo.pass,
+      trainingOk: duo.trainingOk,
+      teamBar: duo.teamBar,
+      hardQ: duo.hardQ,
+      shots: [duo.teamShot, duo.trainShot],
+    });
     const siteJ = await runFullJourney(sitePage, URLS.site, "site");
     const legacyJ = await runFullJourney(legacyPage, URLS.legacy, "legacy");
     const br4Diffs = diffBr4(siteJ.br4BeforeReload, legacyJ.br4BeforeReload);
@@ -483,10 +863,22 @@ async function main() {
     });
   }
 
+  const readerUi = await runReaderUiChecks(browser);
+  if (args.includes("--reader-only")) {
+    console.log(JSON.stringify(readerUi, null, 1));
+    await browser.close();
+    process.exit(readerUi.pass ? 0 : 1);
+  }
+  if (!readerUi.pass) results.pass = false;
+  results.phases.push({ phase: "reader-ui-site", ...readerUi });
+
   const siteQ = await runQuickMap(sitePage, URLS.site, "site");
   const legacyQ = await runQuickMap(legacyPage, URLS.legacy, "legacy");
   const mapPass =
-    siteQ.nextPin?.k === legacyQ.nextPin?.k && siteQ.hasGprog === legacyQ.hasGprog;
+    siteQ.nextPin?.k === legacyQ.nextPin?.k &&
+    siteQ.hasGprog === legacyQ.hasGprog &&
+    siteQ.newsroomPin?.ok === true &&
+    siteQ.sceneHotspots?.ok === true;
   if (!mapPass) results.pass = false;
   results.phases.push({ phase: "map-quick", pass: mapPass, siteQ, legacyQ });
 

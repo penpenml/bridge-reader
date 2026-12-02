@@ -1347,7 +1347,7 @@ navState=function(){_navV23();if(S.scene&&S.step===READ&&!S.pv){$("#back").textC
 $("#nav").addEventListener("click",e=>{
   if(!(S.scene&&S.step===READ&&!S.pv))return;
   const b=e.target.closest("#back"),n=e.target.closest("#next");if(!b&&!n)return;
-  e.stopPropagation();e.preventDefault();const k=S.scene;S.scene=null;
+  e.stopImmediatePropagation();e.preventDefault();const k=S.scene;S.scene=null;
   if(b)openWorld("scene",k);else wDone(k);
 },true);
 $("#screen").addEventListener("click",e=>{
@@ -1721,7 +1721,7 @@ worldEl.addEventListener("click",e=>{
   if(q("[data-wglint]")){e.stopImmediatePropagation();G.pendObj={secret:1};startDlg(SECRET[WV.sc].lines,null);scrollDlg();return}
   const tk=q("[data-wtalk]");if(tk){const k=WV.sc,id=tk.dataset.wtalk,sc=SECRET[k];if(sc&&sc.npc===id&&WS.talk[k+"."+id]&&!WG.sec[k]){e.stopImmediatePropagation();G.pendObj={secret:1};startDlg(sc.lines,id);scrollDlg();return}}
   const ob=q("[data-wobj]");if(ob)G.pendObj={obj:ob.dataset.wobj};
-  const ak=q("[data-wask]");if(ak&&WV.dlg){const d=WV.dlg,a=d.steps[d.i].ask[+ak.dataset.wask],key=WV.sc+"."+(d.src||"x")+"."+a[0];if(!WG.asks[key]){WG.asks[key]=1;saveG();setTimeout(()=>award(1,"Good question!",$("#wdlg")),60)}}
+  const ak=q("[data-wask]");if(ak&&WV.dlg){const d=WV.dlg,st=d.steps[d.i];if(st&&st.cq)return;const a=st.ask[+ak.dataset.wask],key=WV.sc+"."+(d.src||"x")+"."+a[0];if(!WG.asks[key]){WG.asks[key]=1;saveG();setTimeout(()=>award(1,"Good question!",$("#wdlg")),60)}}
   if(q("[data-wnext]")&&WG.tut>=9){const now=Date.now();G.nexts.push(now);G.nexts=G.nexts.slice(-5);
     if(G.nexts.length===5&&now-G.nexts[0]<3200&&now-G.lastBoss>60000&&BOSSQ[WV.sc]&&!G.busy){G.nexts=[];const k=WV.sc;setTimeout(()=>bossAsk("speed",k,null),250)}}
   if(q("[data-wmap]")&&WG.tut===7)setTimeout(()=>emit("map"),0);
@@ -2090,4 +2090,310 @@ drawWorld=function(){_drawWorld28();if(WV.view!=="scene")return;const pl=PLACE.f
   const tag=worldEl.querySelector(`[data-wtalk="${pl[1]}"] .tag`);if(tag&&!tag.querySelector(".acthint"))tag.insertAdjacentHTML("afterbegin",`<span class="acthint${AS[KEYOF[WV.sc]]?" did":""}" title="Act it out">✋</span>`)};
 window.__actRow=(k,first)=>{const key=KEYOF[k];if(!first||!key||!AS[key]||k==="assembly")return null;return ["✋",`You acted out “${ACT[key].word}”, then read it in the article`,2]};
 window.__act={ACT,AS,openAct};
+})();
+/* ---------- v29: Two guides. Nova (guide) and Quinn (critic) lead the story as a conversation.
+   The pair is media-neutral: Reporter + Commentator for news, Researcher + Peer reviewer for papers,
+   Host + Skeptical guest for podcasts, Narrator + Detective for stories.
+   Nova opens each place, points the way and sums up. Quinn pushes back with six kinds of critical question.
+   Made-up characters (✦) sometimes ask critical questions too. Real people never get invented questions.
+   The script for each place is data (DUO), so a new text only needs a new script. ---------- */
+(function(){
+const GAME=window.__game||{};
+const DS=Object.assign({hud:{},deck:{},castSeen:0},store.get("duo",{}));
+const saveD=()=>store.set("duo",DS);
+const nm=id=>(WHO[id]?WHO[id][0]:id).replace(" ✦","");
+const nmIn=id=>nm(id).replace(/^The /,"the ");
+const lc=s=>s?s.charAt(0).toLowerCase()+s.slice(1):"";
+
+/* ---------- the pair, and their titles in each kind of text ---------- */
+const MEDIA="news";
+const ROLES={
+ news:{label:"News article",guide:"Reporter",critic:"Commentator"},
+ paper:{label:"Research paper",guide:"Researcher",critic:"Peer reviewer"},
+ podcast:{label:"Podcast",guide:"Host",critic:"Skeptical guest"},
+ story:{label:"Story or novel",guide:"Narrator",critic:"Detective"},
+ textbook:{label:"Textbook",guide:"Guide",critic:"Debater"}
+};
+WLOOK.nova={skin:"#8D5B3E",hair:"#1B1206",style:"curly",top:"#14A098",bot:"#2B2F4A",clip:true};
+WLOOK.quinn={skin:"#F1C9A5",hair:"#6B3E1E",style:"side",top:"#5B3FA8",bot:"#1E2A4A",glasses:true,tie:"#F2C14E"};
+WHO.nova=["Nova",ROLES[MEDIA].guide+" · your guide"];
+WHO.quinn=["Quinn",ROLES[MEDIA].critic+" · asks the hard questions"];
+WHO.you=["You","on Nova and Quinn’s team"];
+/* the narrator's lines are now Nova's */
+WLOOK.nar=WLOOK.nova;WHO.nar=WHO.nova;
+
+/* ---------- six kinds of critical question (work for any text) ---------- */
+const CQT={
+ evidence:{i:"🔎",n:"How do we know?",tip:"Ask for facts anyone could check."},
+ source:{i:"🗣",n:"Who says so, and why?",tip:"Ask who is talking and what they want."},
+ missing:{i:"👥",n:"Who is missing?",tip:"Ask whose voice we haven’t heard."},
+ other:{i:"🔀",n:"What else could explain it?",tip:"Look for another cause."},
+ fair:{i:"⚖️",n:"Fair for whom?",tip:"Ask who wins and who loses."},
+ everywhere:{i:"🌍",n:"Is it true everywhere?",tip:"Ask if it holds in other places and times."}
+};
+const CQORDER=Object.keys(CQT);
+/* a critical-question step: who asks, kind, question, options [label, who answers, reply] */
+const Q=(id,type,w,prompt,ask)=>({cqid:id,cq:type,w,prompt,ask});
+const L=(w,t)=>({w,t});
+
+/* ---------- the script ---------- */
+const DUO={
+ newsroom:{
+  hud:[L("nova","Hi! I’m Nova, a reporter. I find the facts and keep our story moving."),
+   L("quinn","And I’m Quinn, a commentator. I poke holes. Who says so? How do we know? Who’s missing?"),
+   {w:"nova",t:"We’re your team. I point the way, Quinn asks the hard questions, and you decide what you think.",cast:1},
+   {w:"nova",t:"The Editor has a big story for us. Where do we start?",lead:[["Talk to the Editor","talk:editor"],["Look at the protest map first","obj:screen"]]}],
+  ins:[["editor","Bangladesh, Nepal, Peru and Madagascar",[
+   L("quinn","Wait. That’s a big claim."),
+   Q("newsroom.editor","evidence","quinn","Protests toppled four governments? What would make you believe that?",[
+    ["The Editor said so","quinn","Bosses can be wrong too. Being in charge isn’t proof. Let’s look for facts we can check."],
+    ["Real country names","nova","Yes. The article names four countries. Anyone can check names and dates."],
+    ["The dots on the map","quinn","A start! But someone drew those dots. We can check them one by one."]])]]],
+  after:Q("newsroom.after","everywhere","quinn","The article says young Europeans have less power because there are fewer of them. Is having more people the only kind of power?",[
+    ["No, votes and money count too","nova","Good thinking. Hold on to that. Voting will be a big part of this story."],
+    ["Yes, more people wins","quinn","Often! But a small group can still win if it organizes. Watch for that."],
+    ["Not sure yet","nova","A fine answer. Reporters keep a question open until the facts come in."]]),
+  pocket:Q("newsroom.pocket","source","quinn","The Editor wants a “big story”. Could wanting a big story change how it gets told?",[
+    ["Yes, they might exaggerate","quinn","It can happen. That’s why we check facts, not just headlines."],
+    ["No, reporters just report","nova","We try! But every reporter chooses what to say first. That choice matters."],
+    ["Only if they’re careless","nova","Careful reporters check. And commentators like Quinn check the reporters."]])},
+ paris:{
+  hud:[L("nova","Paris! Students built a barricade in front of their school. Our question: who is really fighting whom?"),
+   L("quinn","Careful. A barricade makes a great photo. But one loud street isn’t the whole country."),
+   {w:"nova",t:"Let’s hear more than one side. Who first?",lead:[["Talk to Léa","talk:lea"],["Talk to Jean","talk:jean"],["Check the old poster","obj:poster"]]}],
+  ins:[["baker","zero-sum game",[
+   L("quinn","Hold on, Madame Croûte."),
+   Q("paris.baker","other","quinn","Does the pie really never grow? What could make it bigger?",[
+    ["More jobs and businesses","nova","That’s what growth means. The article says Europe has grown slowly for years."],
+    ["Print more money","quinn","Tempting! But then prices rise. The slices look bigger but buy less."],
+    ["Nothing. It’s fixed","quinn","The article says growth is slow, not zero. So “never” is too strong. Watch the words!"]])]],
+   ["jean","really fighting each other",[
+   Q("paris.jean","fair","jean","Now you tell me, young reporter. Is it fair that I protect my pension? I worked 40 years for it.",[
+    ["Yes, you earned it","jean","Merci. But Léa would ask: then who pays for her school?"],
+    ["Not if schools fall apart","jean","Hmm. Then you’d ask me to give some up. Would you, at 68?"],
+    ["Both of you are right","quinn","Interesting! Then the hard part is: what if there isn’t enough for both?"]])]]],
+  after:Q("paris.after","missing","quinn","We heard Léa and Jean. Whose voice is missing from this fight?",[
+    ["Teachers","nova","Good one. They work in those leaky schools. We didn’t hear from them here."],
+    ["Parents in the middle","quinn","Yes! They pay taxes, have kids in school AND old parents. Caught in the middle."],
+    ["The government","nova","True. Both sides shout at the government, but we haven’t heard its side."]]),
+  pocket:Q("paris.pocket","source","quinn","Léa says her school is falling apart. She wants more money. Does that make her wrong?",[
+    ["Yes, she’s biased","quinn","Wanting something doesn’t make it false. It means we check it."],
+    ["No, she sees it every day","nova","She’s a witness, and witnesses help. Even better: a witness plus a fact we can check."],
+    ["Let’s check the roof","quinn","That’s the spirit! Look at what people want, and at the evidence."]])},
+ oxford:{
+  hud:[L("nova","Oxford. Professor Vlandas studies this fight. Our question: what does each age group want, and who’s winning?"),
+   L("quinn","A professor! Experts know a lot. But let’s listen for his reasons, not just his title."),
+   {w:"nova",t:"Where do we start?",lead:[["Talk to Prof. Vlandas","talk:vlandas"],["Read the blackboard","obj:board"],["See France’s check-up","obj:check"]]}],
+  ins:[["vlandas","kept in place by voting",[
+   L("quinn","Hmm, hold on."),
+   Q("oxford.vlandas","evidence","quinn","He says older people “get their way” because they vote. What would you want to see to check that?",[
+    ["How many old and young vote","nova","Yes. Numbers on who votes would test it. The article says older people are a growing share."],
+    ["Choices that helped the old","nova","Great. Real examples. We’ll find one at the last place on the map."],
+    ["Nothing. He’s a professor","quinn","He may be right! But “trust me” isn’t a reason. Good experts show evidence."]])]]],
+  after:Q("oxford.after","source","quinn","“Gerontonomia” is a brand-new word. Why would a writer use a new word?",[
+    ["To sound smart","quinn","Maybe a little! But a new word can also name a pattern nobody had noticed."],
+    ["To name a new idea","nova","Yes. Once a problem has a name, people can talk about it."],
+    ["To confuse readers","quinn","Only if it isn’t explained. Was it? Yes: a slow economy kept in place by votes."]]),
+  pocket:Q("oxford.pocket","fair","quinn","Older people vote more, so they win. Is that unfair, or is that just democracy?",[
+    ["It’s just democracy","quinn","Votes are how democracy decides. Then what can young people do?"],
+    ["It’s unfair to the young","nova","Many young people feel that. The article shows it’s about numbers, not cheating."],
+    ["Young people should vote more","nova","A plan! Even then, there are fewer of them. Keep that in mind."]])},
+ madrid:{
+  hud:[L("nova","Madrid. An 87-year-old woman leads a housing protest, and young people march with her. Our question: why?"),
+   L("quinn","Wait, that breaks our “young against old” story. When a fact doesn’t fit, pay attention."),
+   {w:"nova",t:"Who do we ask?",lead:[["Talk to the renter","talk:renter"],["Talk to Pablo","talk:pablo"],["Look at the chart","obj:chart"]]}],
+  ins:[["renter","disproportionately",[
+   Q("madrid.renter","other","quinn","So is the real fight young against old? Or renters against owners?",[
+    ["Young against old","quinn","Then why is an 87-year-old marching with the young? Something doesn’t fit."],
+    ["Renters against owners","nova","Good catch. Here the line is about who owns a home. Age is only part of it."],
+    ["Both, mixed together","nova","Yes. Older people are more likely to own homes, so the two fights overlap."]])]],
+   ["pablo","Great choice, right?",[
+   Q("madrid.pablo","fair","pablo","My question for you: my parents bought their flat when prices were low. Is that their fault?",[
+    ["No, they were lucky","pablo","Right. They didn’t cheat. The timing just favored them."],
+    ["They should help you","pablo","They do. I live with them! But that’s not my own home."],
+    ["Nobody’s fault","quinn","Big idea: something can be unfair without one person being guilty."]])]]],
+  after:Q("madrid.after","evidence","quinn","The article says house prices rose much faster than pay. How could we check?",[
+    ["A chart of prices and wages","nova","Exactly what the chart here shows: two lines pulling apart."],
+    ["Ask Pablo","quinn","Pablo is a great example. But one person is a story, not proof. We need numbers too."],
+    ["Read the rent signs","quinn","Clever! Real prices on real signs. Lots of them together would be good evidence."]]),
+  pocket:Q("madrid.pocket","missing","quinn","We met a renter and Pablo. Who else is in this housing story that we haven’t heard from?",[
+    ["Landlords","quinn","Yes! They might say rent pays for repairs and taxes. Their side is missing."],
+    ["Young people who left","nova","Good. Did they leave Madrid? Do they pay huge rents? We don’t know yet."],
+    ["Builders","nova","Smart. More homes might bring prices down. The article doesn’t go there."]])},
+ london:{
+  hud:[L("nova","London, 10 Downing Street. The Prime Minister wants to change the “triple lock” on pensions. Our question: why is that so risky?"),
+   L("quinn","Politicians speak to win votes. So with every line today, ask: who is this for?"),
+   {w:"nova",t:"Who do we hear first?",lead:[["Talk to the Prime Minister","talk:pm"],["Talk to the union leader","talk:union"],["Look at the triple lock","obj:lock"]]}],
+  ins:[["pm",null,[
+   L("quinn","Notice something?"),
+   Q("london.pm","source","quinn","He says the saved money would still go to care for older people. Why say it that way?",[
+    ["To calm older voters","quinn","My guess too. It tells them: you won’t lose out."],
+    ["Because it’s true","nova","It may be! Both can be true: a fact, chosen to calm voters."],
+    ["To confuse people","quinn","Maybe not confuse. But leaders choose which facts to say first."]])]],
+   ["union",null,[
+   Q("london.union","fair","union","Your turn, reporter. If older people vote more every year, would YOU risk making them angry?",[
+    ["No, I’d lose the election","union","That’s why nobody has touched it for years."],
+    ["Yes, if it’s right","union","Brave! The Prime Minister is trying. We’ll see if voters agree."],
+    ["I’d explain it better","quinn","Strong answer. A hard choice can survive when people understand why."]])]]],
+  after:Q("london.after","everywhere","quinn","Fewer young people are out of work in Britain than in France or Spain. So young Brits are fine, right?",[
+    ["Yes, they have jobs","quinn","Jobs, yes. But the article says homes near the jobs are very expensive."],
+    ["No, homes cost too much","nova","Exactly. One good number doesn’t tell the whole story."],
+    ["Need more facts","nova","Fair! One number is a clue, not a verdict."]]),
+  pocket:Q("london.pocket","other","quinn","If nobody dares to touch pensions, why did the Prime Minister try?",[
+    ["Money is running out","nova","Possibly. The article hints at hard choices. We’ll hear more at the Assembly."],
+    ["He wants young voters","quinn","Could be! Leaders have incentives too. That’s a big word coming up."],
+    ["I don’t know","nova","An honest answer. The article doesn’t say exactly why. Keep it open."]])},
+ power:{
+  hud:[L("nova","Back in Paris: a party meeting and a family kitchen. Our question: why do older people keep winning, even with young people’s help?"),
+   L("quinn","Hold on. Young people HELP the old win? That sounds upside down. Let’s find out."),
+   {w:"nova",t:"Who first?",lead:[["Talk to Prof. Arceneaux","talk:arceneaux"],["Talk to Laura Serra","talk:serra"],["Talk to Théo","talk:son"]]}],
+  ins:[["arceneaux","most of their members and voters",[
+   Q("power.arceneaux","other","quinn","Parties protect older people because those are their members. What could change what parties do?",[
+    ["More young members","nova","Yes. If young people joined and voted, the incentives would shift."],
+    ["New laws","quinn","Rules matter. But who writes the laws? The same parties. Tricky!"],
+    ["Protests","nova","Protests can push. In Spain, housing protests helped push new elections."]])]],
+   ["son",null,[
+   Q("power.son","fair","son","So what should I march for: Grandma’s pension, or money for my own future?",[
+    ["Grandma’s pension","son","That’s what lots of young French people did in 2023. Family first."],
+    ["Your future","son","Maybe… but then the rent gets harder this month."],
+    ["Can’t you do both?","quinn","Théo is stuck in the zero-sum game. When the pie doesn’t grow, “both” is hard."]])]]],
+  after:Q("power.after","source","quinn","Everyone here had a reason to say what they said: the professor, the researcher, Théo. Whose view helps you most?",[
+    ["The professor: he studies it","quinn","Research gives the wide view. It can still miss what one family feels."],
+    ["The researcher: she studies families","nova","She connects big numbers to real kitchens. Powerful."],
+    ["Théo: he lives it","quinn","Living it gives real detail. But one family isn’t every family."]]),
+  pocket:Q("power.pocket","everywhere","quinn","The professor says rich countries will see more fights like this. Will it happen everywhere?",[
+    ["Yes, everyone is getting older","nova","Many rich countries are aging. That’s why he expects it."],
+    ["No, some countries are young","quinn","Right! Remember the newsroom map: lots of young people in Bangladesh or Nepal."],
+    ["Only if the pie stops growing","quinn","Sharp. A growing pie makes the fight softer."]])},
+ assembly:{
+  hud:[L("nova","Last stop: the National Assembly. Lawmakers are deciding next year’s budget. Our question: what did they do first?"),
+   L("quinn","This is where words turn into money. Watch what people DO, not just what they say."),
+   {w:"nova",t:"Where do we start?",lead:[["Talk to the usher","talk:clerk"],["Look out the window","obj:window"],["Read the last page","read"]]}],
+  final:[Q("assembly.after","missing","quinn","One reporter wrote this whole article. If you wrote the next one, whose voice would you add?",[
+    ["Young people who don’t protest","nova","Great angle. The quiet ones are often missing from the news."],
+    ["Grandparents who help the young","nova","Yes! Not all older people want the same thing."],
+    ["People in a young, growing country","quinn","Big picture! Compare a young, growing country with an aging one."]]),
+   L("nova","You followed the facts and asked hard questions. That’s what reporters and commentators do. Now you can do both.")],
+  pocket:Q("assembly.pocket","evidence","quinn","Lawmakers kept a tax break for pensioners. One move. Does one move prove the old always win?",[
+    ["Yes, it fits the pattern","quinn","It fits. But one example is a clue, not proof. The article adds other clues."],
+    ["No, it’s one choice","nova","Good to be careful. The article uses it as a final picture, not the whole proof."],
+    ["Show me the whole budget","quinn","Commentator thinking! The full budget would show every choice."]])}
+};
+
+/* ---------- put the interjections into the NPC lines (after any act-it-out offer) ---------- */
+Object.keys(DUO).forEach(k=>{(DUO[k].ins||[]).forEach(([id,snip,steps])=>{
+  const arr=SCN[k].npcs[id]&&SCN[k].npcs[id].lines;if(!arr)return;
+  const cid=steps.find(s=>s.cqid).cqid;if(arr.some(l=>l.cqid===cid))return;
+  let i=snip?arr.findIndex(l=>l.t&&l.t.indexOf(snip)>=0):-1;
+  if(i<0)i=arr.length-1;else if(arr[i+1]&&arr[i+1].act)i++;
+  arr.splice(i+1,0,...steps)})});
+/* the last place: Quinn's final question goes before the closing line */
+(()=>{const a=SCN.assembly.after;if(!a||a.some(l=>l.cqid))return;const i=a.findIndex(l=>l.w==="nar"&&/no easy answer/.test(l.t||""));a.splice(i<0?a.length-1:i,0,...DUO.assembly.final)})();
+
+/* every critical question at a place */
+function allQ(k){const d=DUO[k];if(!d)return[];const out=[];
+  (d.ins||[]).forEach(([id,,steps])=>steps.forEach(s=>{if(s.cqid)out.push(Object.assign({npc:id},s))}));
+  if(d.after)out.push(d.after);(d.final||[]).forEach(s=>{if(s.cqid)out.push(s)});if(d.pocket)out.push(d.pocket);return out}
+/* Quinn's spare question at each place waits until you have met what it talks about */
+const NEED={newsroom:["editor"],paris:["lea"],oxford:["vlandas"],madrid:["renter","pablo"],london:["pm"],power:["arceneaux"],assembly:["read"]};
+const needOk=k=>(NEED[k]||[]).every(x=>x==="read"?WS.clear[k]:WS.talk[k+"."+x]);
+/* what Quinn can ask right now, from the team bar */
+function quinnOpen(k){const d=DUO[k];if(!d)return[];
+  return allQ(k).filter(q=>!DS.deck[q.cqid]&&q.w==="quinn"&&((q===d.pocket&&needOk(k))||(q===d.after&&WS.clear[k])||(q.npc&&WS.talk[k+"."+q.npc])))}
+const answered=k=>allQ(k).filter(q=>DS.deck[q.cqid]).length;
+
+/* ---------- Nova's lines that depend on where you are ---------- */
+function nextLine(k){if(nClear()===7)return"That’s all 7 places. We read the whole article together.";const nx=firstOpen();
+  return nx&&nx!==k?`Next in the article: ${SCN[nx].n} · ${SCN[nx].name}. Or pick any place on the map.`:"Pick our next place on the map."}
+function novaSteps(k){const s=SCN[k],ids=Object.keys(s.npcs),need=ids.find(id=>!WS.talk[k+"."+id]),qo=quinnOpen(k);
+  if(WS.clear[k])return[{w:"nova",t:"We solved this place. "+(qo.length?"Quinn still has a question for you.":nextLine(k)),lead:[...(qo.length?[["Hear Quinn’s question","quinn"]]:[]),["Back to the map","map"]]}];
+  if(need&&!WS.talk[k+"."+ids[0]])return[{w:"nova",t:`Let’s start with ${nmIn(need)}${WTIP[k+"."+need]?": "+lc(WTIP[k+"."+need]):""}.`,lead:[[`Talk to ${nm(need)}`,"talk:"+need],["Read the article now","read"]]}];
+  if(need)return[{w:"nova",t:`We could also hear ${nmIn(need)}${WTIP[k+"."+need]?" ("+lc(WTIP[k+"."+need])+")":""}. Or we check the real article now.`,lead:[["Read the article","read"],[`Talk to ${nm(need)}`,"talk:"+need]]}];
+  return[{w:"nova",t:"We’ve heard the voices. Now let’s check them against the real article. Our question: "+s.quest,lead:[["Read the article","read"]]}]}
+const QIN=["Not so fast. I have a question.","Before we believe it, let’s poke it.","Hmm. Something’s bugging me.","Quick question. A hard one."];
+function quinnSteps(k){const o=quinnOpen(k);
+  if(o.length)return[L("quinn",QIN[Math.floor(Math.random()*QIN.length)]),o[0]];
+  if(allQ(k).some(q=>!DS.deck[q.cqid]))return[L("quinn","Not yet. Talk to people and look around first. Then I’ll have hard questions for you.")];
+  const kinds=new Set(Object.values(DS.deck).map(x=>x.t)).size;
+  return[L("quinn",`I’m out of questions here. You’ve tried ${kinds} of my 6 kinds of question. Notice how each answer opened a new question?`)]}
+function debrief(k){const s=SCN[k],q=DUO[k]&&DUO[k].after,st=[L("nova",`We read it! Our question was: ${s.quest} The article’s answer: ${s.clue}`)];
+  if(q){if(!DS.deck[q.cqid])st.push(L("quinn","Good. But don’t close the notebook yet."),q);
+    else st.push(L("quinn",`Remember my question? “${q.prompt}” You said: “${DS.deck[q.cqid].a}”. Still think so?`))}
+  st.push({duoEnd:1,w:"nova",t:nextLine(k)});return st}
+
+/* ---------- team bar under the scene ---------- */
+const face=id=>`<span class="tf">${wFace(WLOOK[id])}</span>`;
+function drawTeam(){if(WV.view!=="scene")return;const k=WV.sc,wq=$("#wquest");if(!wq)return;
+  let bar=$("#wteam");if(!bar){bar=document.createElement("div");bar.id="wteam";bar.className="team";wq.insertAdjacentElement("afterend",bar)}
+  const n=quinnOpen(k).length,allDone=allQ(k).length>0&&answered(k)===allQ(k).length;
+  bar.innerHTML=`<button class="tm nova" data-dnova>${face("nova")}<span class="tt"><b>Nova</b><small>${ROLES[MEDIA].guide}</small></span><span class="tb">🧭 Where next?</span></button><button class="tm quinn" data-dquinn>${face("quinn")}<span class="tt"><b>Quinn</b><small>${ROLES[MEDIA].critic}</small></span><span class="tb">❓ <span class="lg">${n?"Hard question":allDone?"All answered":"Hard questions"}</span><span class="sm">Ask</span>${n?`<i>${n}</i>`:allDone?`<i class="done">✓</i>`:""}</span></button><button class="tminfo" data-dcast aria-label="About Nova and Quinn">ⓘ</button>`}
+
+/* ---------- cast card: who they are, and how they travel to other kinds of text ---------- */
+function showCast(){DS.castSeen=1;saveD();const kinds=new Set(Object.values(DS.deck).map(x=>x.t));
+  wModal(`<span class="eyebrow">Your team</span><h3>Nova and Quinn</h3>
+   <div class="castduo"><div>${face("nova")}<b>Nova</b><small>${ROLES[MEDIA].guide}</small><p>Points the way, finds the facts, and sums up what we learned.</p></div>
+   <div>${face("quinn")}<b>Quinn</b><small>${ROLES[MEDIA].critic}</small><p>Pushes back and asks the hard questions. Never accepts “because I said so”.</p></div></div>
+   <p class="chsub">Quinn’s six hard questions</p><ul class="cqkinds">${CQORDER.map(t=>`<li class="${kinds.has(t)?"on":""}"><span>${CQT[t].i}</span><b>${CQT[t].n}</b><small>${CQT[t].tip}</small></li>`).join("")}</ul>
+   <p class="castnote">Other characters ask hard questions too. Look for the purple ❓ box.</p>
+   <p class="chsub">The same team for every kind of text</p><table class="casttab"><thead><tr><th>Text</th><th>Nova is the…</th><th>Quinn is the…</th></tr></thead><tbody>${Object.keys(ROLES).map(m=>`<tr class="${m===MEDIA?"on":""}"><td>${ROLES[m].label}</td><td>${ROLES[m].guide}</td><td>${ROLES[m].critic}</td></tr>`).join("")}</tbody></table>
+   <div class="wmacts"><button class="dbtn go gold" data-wmclose>Let’s go ▸</button></div>`);if(GAME.tutApply)GAME.tutApply()}
+
+/* ---------- hooks ---------- */
+const _drawDlg28=drawDlg;
+drawDlg=function(){_drawDlg28();const box=$("#wdlg");if(!box){return}const d=WV.dlg,st=d&&d.steps[d.i];
+  if(st&&st.cq){const acts=box.querySelector(".acts"),T=CQT[st.cq];
+    box.className="dlg crit";box.innerHTML=sayHTML(st.w,st.prompt);
+    box.querySelector(".who").insertAdjacentHTML("beforeend",`<span class="cqb">${T.i} ${T.n}</span>`);
+    box.querySelector(".say").insertAdjacentHTML("beforeend",`<span class="cqhint">No wrong answers. Pick what you think.</span>`);
+    if(acts)box.appendChild(acts)}
+  else if(st&&st.lead){const acts=box.querySelector(".acts");if(acts){acts.className="acts choices";acts.innerHTML=st.lead.map(([l,a])=>`<button class="dbtn ask lead" data-dlead="${a}">${esc(l)}</button>`).join("")}}
+  else if(st&&st.duoEnd){box.className="dlg";box.innerHTML=sayHTML("nova",st.t)+`<div class="clue">📒 <b>Saved to your notebook.</b> ${answered(WV.sc)}/${allQ(WV.sc).length} hard questions answered here.</div><div class="acts"><button class="dbtn" data-wnb>📒 Notebook</button><button class="dbtn go" data-wmap>Back to the map ▸</button></div>`}
+  if(st&&st.cast){const acts=box.querySelector(".acts");if(acts&&!acts.querySelector("[data-dcast]"))acts.insertAdjacentHTML("afterbegin",`<button class="dbtn" data-dcast>👥 Meet the team</button>`)}
+  const say=box.querySelector(".say");if(say&&say.innerHTML.indexOf("Your question here:")>=0)say.innerHTML=say.innerHTML.replace("Your question here:","Our question here:");
+  drawTeam();if(GAME.tutApply)GAME.tutApply()};
+
+const _drawQuest25=drawQuest;
+drawQuest=function(){_drawQuest25();const box=$("#wquest");if(!box)return;const k=WV.sc,all=allQ(k).length,a=answered(k);
+  const ol=box.querySelector("ol");if(ol&&all)ol.insertAdjacentHTML("beforeend",`<li class="${a===all?"ok":""} crit"><i>${a===all?"✓":"○"}</i>❓ Hard questions ${a}/${all}</li>`);
+  const p=box.querySelector(".qnext");if(p)p.innerHTML=p.innerHTML.replace("👉 Next:",`<span class="qface">${wFace(WLOOK.nova)}</span> Nova:`)};
+
+const _drawWorld29=drawWorld;
+drawWorld=function(){_drawWorld29();
+  if(WV.view==="scene")drawTeam();
+  if(WV.view==="map"){const g=worldEl.querySelector(".gnext");if(g&&!g.querySelector(".qface"))g.innerHTML=g.innerHTML.replace("👉",`<span class="qface">${wFace(WLOOK.nova)}</span>`)}
+  if(WV.view==="nb"){const nb=worldEl.querySelector(".nb"),ol=nb&&nb.querySelector("ol");if(ol&&!nb.querySelector(".deck")){
+    const E=Object.keys(DS.deck).map(id=>Object.assign({id},DS.deck[id])).sort((x,y)=>(x.at||0)-(y.at||0)),kinds=new Set(E.map(e=>e.t));
+    ol.insertAdjacentHTML("afterend",`<div class="nbsec deck"><h4>❓ Quinn’s question deck <small>${E.length} answered · ${kinds.size} of 6 kinds</small></h4>
+      <div class="cqchips">${CQORDER.map(t=>`<span class="${kinds.has(t)?"on":""}" title="${esc(CQT[t].tip)}">${CQT[t].i} ${CQT[t].n}</span>`).join("")}</div>
+      ${E.length?`<ol class="cqlist">${E.map(e=>`<li><span class="cqi">${CQT[e.t].i}</span><div><small>${esc(SCN[e.k]?SCN[e.k].name:"")} · ${esc(nm(e.w))} asked</small><b>${esc(e.q)}</b><span>You: “${esc(e.a)}”</span></div></li>`).join("")}</ol>`:`<p>No hard questions yet. Quinn will find you.</p>`}</div>`)}}};
+
+/* first visit to a place: Nova and Quinn open with a short huddle */
+const _wEnter29=wEnter;
+wEnter=function(k){_wEnter29(k);const W=GAME.WG;if(W&&W.tut<9)return;if(DUO[k]&&!DS.hud[k]){DS.hud[k]=1;saveD();startDlg(DUO[k].hud,null)}};
+/* after reading: Nova sums up, Quinn pushes back (the last place has its own ending) */
+const _wDone29=wDone;
+wDone=function(k){_wDone29(k);const W=GAME.WG;if(!DUO[k]||SCN[k].after||(W&&W.tut<9))return;startDlg(debrief(k),null)};
+
+const scrollDlg=()=>{const b=$("#wdlg");if(b)b.scrollIntoView({block:"nearest",behavior:"smooth"})};
+/* answering a hard question: save it, and give +2 ⭐ instead of the usual +1 */
+document.addEventListener("click",e=>{const ak=e.target.closest&&e.target.closest("#wdlg [data-wask]");if(!ak||!WV.dlg)return;
+  const d=WV.dlg,st=d.steps[d.i];if(!st||!st.cq)return;const a=st.ask[+ak.dataset.wask];if(!a)return;
+  const first=!DS.deck[st.cqid],newKind=first&&!Object.values(DS.deck).some(x=>x.t===st.cq);
+  DS.deck[st.cqid]={t:st.cq,q:st.prompt,a:a[0],k:WV.sc,w:st.w,at:Date.now()};saveD();
+  const W=GAME.WG;if(W&&W.asks){const askKey=WV.sc+"."+(d.src||"x")+"."+a[0];if(!W.asks[askKey]){W.asks[askKey]=1;store.set("game",W)}}
+  if(first&&GAME.award)setTimeout(()=>GAME.award(2,newKind?"New kind of question: "+CQT[st.cq].n:"Hard question answered",$("#wdlg")),60)},true);
+worldEl.addEventListener("click",e=>{const t=e.target,q=s=>t.closest&&t.closest(s);
+  const ld=q("[data-dlead]");if(ld){const k=WV.sc,[kind,id]=ld.dataset.dlead.split(":");
+    if(kind==="talk")startDlg(SCN[k].npcs[id].lines,id);
+    else if(kind==="obj"){if(GAME.G)GAME.G.pendObj={obj:id};startDlg(SCN[k].objs[id].lines,null)}
+    else if(kind==="read"){wRead(k);return}
+    else if(kind==="map"){WV.view="map";WV.dlg=null;drawWorld();return}
+    else if(kind==="quinn")startDlg(quinnSteps(k),null);
+    scrollDlg();return}
+  if(q("[data-dnova]")){startDlg(novaSteps(WV.sc),null);scrollDlg();return}
+  if(q("[data-dquinn]")){startDlg(quinnSteps(WV.sc),null);scrollDlg();return}
+  if(q("[data-dcast]")){showCast();return}
+  if(q("[data-wmclose]")||t.id==="wmodal")setTimeout(()=>{if(GAME.tutApply)GAME.tutApply()},0)});
+window.__duo={DUO,DS,CQT,ROLES,showCast};
+if(!worldEl.hidden)drawWorld();
 })();

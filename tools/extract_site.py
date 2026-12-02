@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Extract story-world-v28.html into site/ static ES modules (no build step)."""
+"""Extract story-world-v29.html into site/ static ES modules (no build step)."""
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "legacy" / "story-world-v28.html"
+SRC = ROOT / "legacy" / "story-world-v29.html"
 SITE = ROOT / "site"
 
 STORE_LINE = (
@@ -23,7 +23,8 @@ LAYER_META = [
     ("reader", "/* ---------- parsing the markup", "/* ---------- v24 world art", "Reader: parse, render, lens, review, wiring."),
     ("world", "/* ---------- v24 world art", "/* ---------- v27: game layer", "Story world map, scenes, dialogue."),
     ("game", "/* ---------- v27: game layer", "/* ---------- v28:", "HUD, training, studio, secrets."),
-    ("act", "/* ---------- v28:", None, "Act-it-out embodied vocabulary layer (v28)."),
+    ("act", "/* ---------- v28:", "/* ---------- v29:", "Act-it-out embodied vocabulary layer (v28)."),
+    ("duo", "/* ---------- v29:", None, "Nova + Quinn two-guide layer (v29)."),
 ]
 
 
@@ -72,15 +73,23 @@ def split_css(blocks: list[str]) -> dict[str, str]:
     if w_v28 < 0:
         w_v28 = world_block.find("#actlayer")
     world_css = world_block[:w_v27].strip() if w_v27 >= 0 else world_block
+    w_v29 = world_block.find("/* v29: two guides")
     if w_v27 >= 0 and w_v28 >= 0:
         game_css = world_block[w_v27:w_v28].strip()
-        act_css = world_block[w_v28:].strip()
+        if w_v29 >= 0:
+            act_css = world_block[w_v28:w_v29].strip()
+            duo_css = world_block[w_v29:].strip()
+        else:
+            act_css = world_block[w_v28:].strip()
+            duo_css = ""
     elif w_v27 >= 0:
         game_css = world_block[w_v27:].strip()
         act_css = ""
+        duo_css = ""
     else:
         game_css = ""
         act_css = world_block[w_v28:].strip() if w_v28 >= 0 else ""
+        duo_css = world_block[w_v29:].strip() if w_v29 >= 0 and w_v28 >= 0 else ""
 
     out = {
         "tokens.css": tokens,
@@ -88,6 +97,7 @@ def split_css(blocks: list[str]) -> dict[str, str]:
         "world.css": world_css,
         "game.css": game_css,
         "act.css": act_css,
+        "duo.css": duo_css,
     }
     if len(game_css) < 500:
         raise SystemExit(
@@ -129,6 +139,7 @@ def build_index_html(body: str) -> str:
   <link rel="stylesheet" href="css/world.css">
   <link rel="stylesheet" href="css/game.css">
   <link rel="stylesheet" href="css/act.css">
+  <link rel="stylesheet" href="css/duo.css">
 </head>
 <body>
 {body}
@@ -182,7 +193,7 @@ def main() -> None:
         'import { store } from "./store.js";\n'
         'import * as _data from "./data/content.js";\n'
         + import_destructure(data_names)
-        + "\n/** Runtime: parse + reader + world + game + act (v28 parity). */\n"
+        + "\n/** Runtime: parse + reader + world + game + act + duo (v29 parity). */\n"
         + runtime
         + "\n",
     )
