@@ -38,6 +38,7 @@ function stripVolatile(obj) {
       k === "readStart" ||
       k === "nexts" ||
       k === "lastBoss" ||
+      k === "boss" ||
       k === "stars" ||
       k === "at" ||
       k === "asks"
@@ -641,6 +642,150 @@ async function checkTrainingSceneHotspots(page) {
   return { ok: pm.ok && door.ok, protestMap: pm, storyDoor: door };
 }
 
+const luminance = ([r, g, b]) => {
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+const parseRgb = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+function contrastRatio(fg, bg) {
+  const a = luminance(parseRgb(fg));
+  const b = luminance(parseRgb(bg));
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+const sceneState = (page) =>
+  page.evaluate(() => ({
+    worldVisible: !document.getElementById("world").hidden,
+    isMap: !!document.querySelector("#world .stage.map"),
+    isScene: !!document.querySelector("#world .stage.scn"),
+    place: document.querySelector("#world .stage.scn")?.closest("#world")
+      ? [...document.querySelectorAll("#world [data-wtalk],#world [data-wobj]")]
+          .map((e) => e.dataset.wtalk || e.dataset.wobj)
+          .join(",")
+      : "",
+    title: document.querySelector("#world .whead b, #world .whead h1, #world header b")?.textContent || "",
+  }));
+
+/** Reader banner contrast (dark theme) + "Back to the scene" returns to the originating scene. */
+async function runReaderUiChecks(browser) {
+  const ctx = await browser.newContext({
+    viewport: { width: 1024, height: 767 },
+    colorScheme: "dark",
+  });
+  const out = { pass: true };
+  try {
+    const page = await ctx.newPage();
+    await installFreshStorageOnce(page);
+    await page.goto(URLS.site, { waitUntil: "domcontentloaded" });
+    await waitMap(page);
+    await pickBuddyIfNeeded(page);
+    await waitMap(page);
+    const advance = async () => {
+      for (let i = 0; i < 20; i++) {
+        const b = page.locator("#wdlg .acts button.tutok:not([data-act]):not([data-wread])");
+        if (!(await b.count())) break;
+        await b.first().click({ force: true });
+        await page.waitForTimeout(150);
+      }
+    };
+    await page.locator('.pin[data-wgo="newsroom"]').click({ force: true });
+    await page.waitForTimeout(350);
+    await advance();
+    await page.waitForTimeout(250);
+    await page.locator('[data-wobj="screen"].tutok').click({ force: true });
+    await page.waitForTimeout(250);
+    await advance();
+    await page.waitForTimeout(250);
+    await page.locator(".stage [data-wread].tutok").click({ force: true });
+    await page.waitForSelector("#screen .gcoachr", { timeout: 15000 });
+    await page.waitForTimeout(400);
+
+    const banner = await page.evaluate(() => {
+      const el = document.querySelector("#screen .gcoachr");
+      const p = el.querySelector("p");
+      const cs = (n) => getComputedStyle(n);
+      return {
+        bg: cs(el).backgroundColor,
+        color: cs(p).color,
+        boldColor: cs(p.querySelector("b")).color,
+        boldWeight: cs(p.querySelector("b")).fontWeight,
+      };
+    });
+    banner.ratio = contrastRatio(banner.color, banner.bg);
+    banner.boldRatio = contrastRatio(banner.boldColor, banner.bg);
+    banner.ok = banner.ratio >= 7 && banner.boldRatio >= 7 && +banner.boldWeight >= 600;
+    mkdirSync(MEDIA, { recursive: true });
+    out.bannerShot = join(MEDIA, "v29-training-banner-contrast-fixed.png");
+    await page.locator("#screen .gcoachr").screenshot({ path: out.bannerShot });
+    out.banner = banner;
+
+    await jsClick(page, "#back");
+    await page.waitForTimeout(600);
+    out.trainingBack = await sceneState(page);
+    out.trainingBack.ok = out.trainingBack.isScene && !out.trainingBack.isMap && /editor/.test(out.trainingBack.place);
+
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "br4_game",
+        JSON.stringify({ mascot: "inky", mname: "Inky", tut: 9, snd: 0, stars: 0, asks: {}, objs: {}, sec: {}, seenItems: {}, stage: 0, boss: {} })
+      );
+      localStorage.setItem(
+        "br4_world",
+        JSON.stringify({ seen: 1, tut: 9, intro: { newsroom: 1, paris: 1 }, clear: { newsroom: 1 }, talk: {} })
+      );
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await waitMap(page);
+
+    const openParisReader = async () => {
+      await page.evaluate(() => document.querySelector("[data-wmap]")?.click());
+      await page.waitForTimeout(250);
+      await page.evaluate(() => document.querySelector('[data-wgo="paris"]')?.click());
+      await page.waitForTimeout(450);
+      await closeTopModals(page);
+      await page.waitForSelector(".stage.scn [data-wread]", { timeout: 8000 });
+      await jsClick(page, ".stage [data-wread]");
+      await page.waitForFunction(() => document.body.classList.contains("inscene"), { timeout: 8000 });
+      await page.waitForTimeout(300);
+    };
+    const parisOk = (st) => st.isScene && !st.isMap && /lea/.test(st.place);
+
+    await openParisReader();
+    await jsClick(page, "#back");
+    await page.waitForTimeout(600);
+    out.parisBottomBack = await sceneState(page);
+    out.parisBottomBack.ok = parisOk(out.parisBottomBack);
+    out.backShot = join(MEDIA, "v29-back-to-scene-fixed.png");
+    await page.screenshot({ path: out.backShot, fullPage: false });
+
+    await openParisReader();
+    await toggleLenses(page);
+    await jsClick(page, "#back");
+    await page.waitForTimeout(600);
+    out.parisBackAfterLenses = await sceneState(page);
+    out.parisBackAfterLenses.ok = parisOk(out.parisBackAfterLenses);
+
+    await openParisReader();
+    await jsClick(page, "#screen [data-wback]");
+    await page.waitForTimeout(600);
+    out.parisHeaderBack = await sceneState(page);
+    out.parisHeaderBack.ok = parisOk(out.parisHeaderBack);
+
+    out.pass =
+      banner.ok &&
+      out.trainingBack.ok &&
+      out.parisBottomBack.ok &&
+      out.parisBackAfterLenses.ok &&
+      out.parisHeaderBack.ok;
+  } finally {
+    await ctx.close();
+  }
+  return out;
+}
+
 async function runQuickMap(page, url, name) {
   await page.evaluate(() => {
     sessionStorage.removeItem("br4_demo_check_clear");
@@ -678,7 +823,7 @@ async function main() {
 
   const results = { pass: true, phases: [] };
 
-  if (!quickOnly) {
+  if (!quickOnly && !args.includes("--reader-only")) {
     const duoPage = await ctx.newPage();
     await installFreshStorageOnce(duoPage);
     const duo = await runV29DuoChecks(duoPage);
@@ -717,6 +862,15 @@ async function main() {
       },
     });
   }
+
+  const readerUi = await runReaderUiChecks(browser);
+  if (args.includes("--reader-only")) {
+    console.log(JSON.stringify(readerUi, null, 1));
+    await browser.close();
+    process.exit(readerUi.pass ? 0 : 1);
+  }
+  if (!readerUi.pass) results.pass = false;
+  results.phases.push({ phase: "reader-ui-site", ...readerUi });
 
   const siteQ = await runQuickMap(sitePage, URLS.site, "site");
   const legacyQ = await runQuickMap(legacyPage, URLS.legacy, "legacy");

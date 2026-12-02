@@ -50,7 +50,7 @@
 #gcoach.shake{animation:gshake .4s}
 @keyframes gup{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes gshake{20%,60%{transform:translate(calc(-50% - 8px),0)}40%,80%{transform:translate(calc(-50% + 8px),0)}}
-.gcoachr{display:flex;gap:10px;align-items:center;background:#FFF4CC;border:2px solid #F2C14E;border-radius:14px;padding:8px 12px;margin:-6px 0 16px;font-size:15px;line-height:1.4}
+.gcoachr{display:flex;gap:10px;align-items:center;background:#FFF4CC;color:#1B1530;border:2px solid #F2C14E;border-radius:14px;padding:8px 12px;margin:-6px 0 16px;font-size:15px;line-height:1.4}
 .gcoachr .cm{width:46px;height:46px;flex:0 0 46px}.gcoachr .cm svg{width:100%;height:100%}.gcoachr p{margin:0}
 
 /* popups */

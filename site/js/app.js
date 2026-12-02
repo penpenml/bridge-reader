@@ -1347,7 +1347,7 @@ navState=function(){_navV23();if(S.scene&&S.step===READ&&!S.pv){$("#back").textC
 $("#nav").addEventListener("click",e=>{
   if(!(S.scene&&S.step===READ&&!S.pv))return;
   const b=e.target.closest("#back"),n=e.target.closest("#next");if(!b&&!n)return;
-  e.stopPropagation();e.preventDefault();const k=S.scene;S.scene=null;
+  e.stopImmediatePropagation();e.preventDefault();const k=S.scene;S.scene=null;
   if(b)openWorld("scene",k);else wDone(k);
 },true);
 $("#screen").addEventListener("click",e=>{
