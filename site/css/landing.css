@@ -8,12 +8,7 @@
 }
 
 .landing-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  margin-bottom: clamp(28px, 5vw, 48px);
+  margin-bottom: clamp(20px, 4vw, 32px);
 }
 
 .landing-header .brand {
@@ -28,13 +23,25 @@
   padding: 0 3px;
 }
 
-.landing-header .meta {
-  font-size: 14px;
-  color: var(--muted);
-}
-
 .hero {
   margin-bottom: clamp(36px, 6vw, 56px);
+}
+
+.hero-layout {
+  display: grid;
+  gap: clamp(20px, 4vw, 28px);
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .hero-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(168px, 220px);
+    gap: clamp(16px, 3vw, 32px);
+  }
+}
+
+.hero-copy {
+  min-width: 0;
 }
 
 .hero h1 {
@@ -42,6 +49,63 @@
   font-weight: 800;
   max-width: 22ch;
   margin-bottom: 16px;
+}
+
+@media (min-width: 768px) {
+  .hero h1 {
+    max-width: 18ch;
+  }
+}
+
+.hero-mascots {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(10px, 3vw, 18px);
+  padding: clamp(8px, 2vw, 12px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+@media (min-width: 768px) {
+  .hero-mascots {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    margin-top: 4px;
+  }
+}
+
+.hero-mascot {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 88px;
+  min-width: 0;
+}
+
+.hero-mascot-art {
+  display: block;
+  width: clamp(72px, 22vw, 96px);
+  line-height: 0;
+}
+
+.hero-mascot-art svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.hero-mascot figcaption {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
 }
 
 .hero .sub {
