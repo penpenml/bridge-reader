@@ -564,6 +564,26 @@ async function runV29DuoChecks(page) {
   };
 }
 
+/** Newsroom pin must stay map-anchored while tutorial adds .tutok (not flow to bottom-right). */
+async function checkNewsroomPinPosition(page) {
+  return page.evaluate(() => {
+    const el = document.querySelector('.pin[data-wgo="newsroom"]');
+    const stage = el?.closest(".stage.map");
+    if (!el || !stage) return { ok: false, reason: "missing-pin" };
+    const r = el.getBoundingClientRect();
+    const sr = stage.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const relTop = (r.top - sr.top) / sr.height;
+    const relLeft = (r.left - sr.left) / sr.width;
+    const ok =
+      cs.position === "absolute" &&
+      relTop < 0.28 &&
+      relLeft > 0.72 &&
+      el.classList.contains("tutok");
+    return { ok, position: cs.position, relTop, relLeft, tutok: el.classList.contains("tutok") };
+  });
+}
+
 async function runQuickMap(page, url, name) {
   await page.evaluate(() => {
     sessionStorage.removeItem("br4_demo_check_clear");
@@ -578,7 +598,13 @@ async function runQuickMap(page, url, name) {
     const p = document.querySelector("#world .pin.next");
     return p ? { k: p.dataset.wgo, cls: p.className } : null;
   });
-  return { nextPin, hasGprog: await page.locator(".gprog").isVisible() };
+  const newsroomPin =
+    name === "site" ? await checkNewsroomPinPosition(page) : { ok: true, skipped: true };
+  return {
+    nextPin,
+    hasGprog: await page.locator(".gprog").isVisible(),
+    newsroomPin,
+  };
 }
 
 async function main() {
@@ -634,7 +660,9 @@ async function main() {
   const siteQ = await runQuickMap(sitePage, URLS.site, "site");
   const legacyQ = await runQuickMap(legacyPage, URLS.legacy, "legacy");
   const mapPass =
-    siteQ.nextPin?.k === legacyQ.nextPin?.k && siteQ.hasGprog === legacyQ.hasGprog;
+    siteQ.nextPin?.k === legacyQ.nextPin?.k &&
+    siteQ.hasGprog === legacyQ.hasGprog &&
+    siteQ.newsroomPin?.ok === true;
   if (!mapPass) results.pass = false;
   results.phases.push({ phase: "map-quick", pass: mapPass, siteQ, legacyQ });
 

@@ -37,6 +37,7 @@
 #world.tutlock .hs:not(.tutok){opacity:.5}
 #world.tutlock #wquest,#world.tutlock .gnext{display:none}
 #world .tutok{position:relative;z-index:2}
+#world .pin.tutok{position:absolute}
 #world .dbtn.tutok,#world .wbtn.tutok,#world .hudstar.tutok{box-shadow:0 0 0 4px #F2C14E,0 0 18px 6px rgba(242,193,78,.65);animation:gglow 1.2s ease-in-out infinite}
 #world .pin.tutok .pb,#world .hs.tutok .tag{box-shadow:0 0 0 4px #F2C14E,0 0 18px 6px rgba(242,193,78,.7)}
 #world .hs.tutok{outline:3px dashed rgba(242,193,78,.9);outline-offset:2px;border-radius:14px}
