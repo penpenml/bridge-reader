@@ -77,7 +77,7 @@ function diffBr4(a, b) {
     if (!k.startsWith("br4_")) continue;
     const sa = JSON.stringify(stripVolatile(a[k]));
     const sb = JSON.stringify(stripVolatile(b[k]));
-    if (sa !== sb) diffs.push(`${k}: site=${sa?.slice(0, 80)} legacy=${sb?.slice(0, 80)}`);
+    if (sa !== sb) diffs.push(`${k}: site=${sa} legacy=${sb}`);
   }
   return diffs;
 }
@@ -584,6 +584,63 @@ async function checkNewsroomPinPosition(page) {
   });
 }
 
+/** Scene hotspots (.hs.obj, .hs.read) must stay stage-anchored while tutorial adds .tutok. */
+async function checkTrainingSceneHotspots(page) {
+  const measure = (sel) =>
+    page.evaluate((s) => {
+      const el = document.querySelector(s);
+      const stage = el?.closest(".stage.scn");
+      if (!el || !stage) return { ok: false, reason: "missing", sel: s };
+      const r = el.getBoundingClientRect();
+      const sr = stage.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return {
+        position: cs.position,
+        tutok: el.classList.contains("tutok"),
+        relTop: (r.top - sr.top) / sr.height,
+        relBottom: (r.bottom - sr.top) / sr.height,
+        relLeft: (r.left - sr.left) / sr.width,
+      };
+    }, sel);
+
+  const advanceDlg = async () => {
+    for (let i = 0; i < 15; i++) {
+      const b = page.locator("#wdlg .acts button.tutok:not([data-act]):not([data-wread])");
+      if (!(await b.count())) break;
+      await b.first().click({ force: true });
+      await page.waitForTimeout(160);
+    }
+  };
+
+  await page.locator('.pin[data-wgo="newsroom"]').click({ force: true });
+  await page.waitForTimeout(350);
+  await advanceDlg();
+  await page.waitForTimeout(250);
+
+  const pm = await measure('[data-wobj="screen"]');
+  pm.ok =
+    pm.position === "absolute" &&
+    pm.tutok === true &&
+    pm.relTop >= 0.04 &&
+    pm.relTop <= 0.15 &&
+    pm.relBottom <= 0.65;
+
+  await page.locator('[data-wobj="screen"].tutok').click({ force: true });
+  await page.waitForTimeout(220);
+  await advanceDlg();
+  await page.waitForTimeout(250);
+
+  const door = await measure(".stage [data-wread]");
+  door.ok =
+    door.position === "absolute" &&
+    door.tutok === true &&
+    door.relTop >= 0.55 &&
+    door.relTop <= 0.72 &&
+    door.relBottom <= 0.9;
+
+  return { ok: pm.ok && door.ok, protestMap: pm, storyDoor: door };
+}
+
 async function runQuickMap(page, url, name) {
   await page.evaluate(() => {
     sessionStorage.removeItem("br4_demo_check_clear");
@@ -598,12 +655,16 @@ async function runQuickMap(page, url, name) {
     const p = document.querySelector("#world .pin.next");
     return p ? { k: p.dataset.wgo, cls: p.className } : null;
   });
+  const hasGprog = await page.locator(".gprog").isVisible();
   const newsroomPin =
     name === "site" ? await checkNewsroomPinPosition(page) : { ok: true, skipped: true };
+  const sceneHotspots =
+    name === "site" ? await checkTrainingSceneHotspots(page) : { ok: true, skipped: true };
   return {
     nextPin,
-    hasGprog: await page.locator(".gprog").isVisible(),
+    hasGprog,
     newsroomPin,
+    sceneHotspots,
   };
 }
 
@@ -662,7 +723,8 @@ async function main() {
   const mapPass =
     siteQ.nextPin?.k === legacyQ.nextPin?.k &&
     siteQ.hasGprog === legacyQ.hasGprog &&
-    siteQ.newsroomPin?.ok === true;
+    siteQ.newsroomPin?.ok === true &&
+    siteQ.sceneHotspots?.ok === true;
   if (!mapPass) results.pass = false;
   results.phases.push({ phase: "map-quick", pass: mapPass, siteQ, legacyQ });
 
