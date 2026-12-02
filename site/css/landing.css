@@ -322,8 +322,7 @@
   font-weight: 700;
 }
 
-.audience,
-.honest {
+.audience {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r);
@@ -331,15 +330,6 @@
   margin-bottom: 24px;
   font-size: 16px;
   line-height: 1.6;
-}
-
-.honest h2 {
-  font-size: 1.05rem;
-  margin-bottom: 10px;
-}
-
-.honest p {
-  margin: 0;
 }
 
 .landing-footer {
