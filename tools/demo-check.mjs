@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Parity: site/ vs legacy/story-world-v28.html
+ * Parity: site/ vs legacy/story-world-v29.html (+ v29 duo checks on site/)
  * Usage: node tools/demo-check.mjs [--base URL] [--headed] [--quick]
  */
 import { chromium } from "playwright";
@@ -22,18 +22,26 @@ const quickOnly = args.includes("--quick");
 
 const URLS = {
   site: `${base}/site/`,
-  legacy: `${base}/legacy/story-world-v28.html`,
+  legacy: `${base}/legacy/story-world-v29.html`,
 };
 
 /** Keys we expect to match after the same scripted journey */
-const BR4_WATCH = ["br4_world", "br4_game", "br4_act", "br4_mem", "br4_marks"];
+const BR4_WATCH = ["br4_world", "br4_game", "br4_act", "br4_mem", "br4_marks", "br4_duo"];
 
 function stripVolatile(obj) {
   if (obj === null || typeof obj !== "object") return obj;
   if (Array.isArray(obj)) return obj.map(stripVolatile);
   const out = {};
   for (const [k, v] of Object.entries(obj)) {
-    if (k === "t" || k === "readStart" || k === "nexts" || k === "lastBoss" || k === "stars")
+    if (
+      k === "t" ||
+      k === "readStart" ||
+      k === "nexts" ||
+      k === "lastBoss" ||
+      k === "stars" ||
+      k === "at" ||
+      k === "asks"
+    )
       continue;
     if (k === "img" && typeof v === "string" && v.startsWith("data:")) {
       out[k] = "<data-url>";
@@ -429,6 +437,133 @@ async function runFullJourney(page, url, name) {
   };
 }
 
+async function runV29DuoChecks(page) {
+  mkdirSync(MEDIA, { recursive: true });
+  await installFreshStorageOnce(page);
+  await page.goto(URLS.site, { waitUntil: "domcontentloaded" });
+  await waitMap(page);
+  await pickBuddyIfNeeded(page);
+
+  await page.evaluate(() => {
+    const g = JSON.parse(localStorage.getItem("br4_game") || "null") || {
+      mascot: "inky",
+      mname: "Inky",
+      tut: 2,
+      snd: 0,
+      stars: 0,
+      asks: {},
+      objs: {},
+      sec: {},
+      seenItems: {},
+      stage: 0,
+      boss: {},
+    };
+    g.tut = 2;
+    g.mascot = g.mascot || "inky";
+    localStorage.setItem("br4_game", JSON.stringify(g));
+    const w = JSON.parse(localStorage.getItem("br4_world") || "{}");
+    w.seen = 1;
+    localStorage.setItem("br4_world", JSON.stringify(w));
+    localStorage.removeItem("br4_duo");
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await waitMap(page);
+  await page.evaluate(() => document.querySelector('[data-wgo="newsroom"]')?.click());
+  await page.waitForTimeout(700);
+  await closeTopModals(page);
+  const trainingOk = await page.evaluate(() => {
+    const duo = JSON.parse(localStorage.getItem("br4_duo") || "{}");
+    if (duo.hud?.newsroom) return false;
+    const wdlg = document.getElementById("wdlg");
+    if (!wdlg || wdlg.hidden) return true;
+    const text = wdlg.textContent || "";
+    if (document.querySelector("#wdlg [data-dlead]") && /Where do we start/i.test(text)) return false;
+    return true;
+  });
+  const trainShot = join(MEDIA, "v29-site-training-no-huddle.png");
+  await page.screenshot({ path: trainShot, fullPage: false });
+
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.setItem("br4_demo_check_clear", "1");
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await waitMap(page);
+  await pickBuddyIfNeeded(page);
+  await skipTraining(page);
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "br4_duo",
+      JSON.stringify({ hud: { newsroom: 1 }, deck: {}, castSeen: 0 })
+    );
+  });
+  await page.evaluate(() => document.querySelector('[data-wgo="newsroom"]')?.click());
+  await page.waitForTimeout(450);
+  await closeTopModals(page);
+  await page.waitForSelector("#wteam", { timeout: 12000 });
+  const teamShot = join(MEDIA, "v29-site-team-bar.png");
+  await page.screenshot({ path: teamShot, fullPage: false });
+  const teamBar = await page.evaluate(() => ({
+    nova: !!document.querySelector("#wteam [data-dnova]"),
+    quinn: !!document.querySelector("#wteam [data-dquinn]"),
+    pocket: !!document.querySelector("#wteam [data-dquinn] .tb"),
+  }));
+
+  await closeTopModals(page);
+  await jsClick(page, '[data-wtalk="editor"]');
+  await page.waitForTimeout(220);
+  for (let i = 0; i < 24; i++) {
+    if (
+      await page
+        .locator("#wdlg.dlg.crit [data-wask]")
+        .isVisible({ timeout: 250 })
+        .catch(() => false)
+    )
+      break;
+    if (
+      await page.locator("#wdlg [data-wnext]").isVisible({ timeout: 250 }).catch(() => false)
+    ) {
+      await jsClick(page, "#wdlg [data-wnext]");
+      await page.waitForTimeout(180);
+    }
+  }
+  await page.waitForSelector("#wdlg.dlg.crit [data-wask]", { timeout: 8000 });
+  const starsBefore = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("br4_game")).stars
+  );
+  await page.locator("#wdlg.dlg.crit [data-wask]").first().click();
+  await page.waitForTimeout(450);
+  const hardQ = await page.evaluate((before) => {
+    const g = JSON.parse(localStorage.getItem("br4_game"));
+    const d = JSON.parse(localStorage.getItem("br4_duo") || "{}");
+    const toasts = [...document.querySelectorAll(".toast")].map((t) => t.textContent || "");
+    const deckKeys = Object.keys(d.deck || {});
+    return {
+      starDelta: g.stars - before,
+      hasDuoDeck: deckKeys.length > 0,
+      goodQToast: toasts.some((t) => /Good question/i.test(t)),
+      hardBanner: toasts.some((t) => /Hard question answered|New kind of question/i.test(t)),
+    };
+  }, starsBefore);
+
+  const pass =
+    trainingOk &&
+    teamBar.nova &&
+    teamBar.quinn &&
+    hardQ.starDelta === 2 &&
+    hardQ.hasDuoDeck &&
+    !hardQ.goodQToast;
+
+  return {
+    pass,
+    trainingOk,
+    teamBar,
+    hardQ,
+    teamShot,
+    trainShot,
+  };
+}
+
 async function runQuickMap(page, url, name) {
   await page.evaluate(() => {
     sessionStorage.removeItem("br4_demo_check_clear");
@@ -457,6 +592,19 @@ async function main() {
   const results = { pass: true, phases: [] };
 
   if (!quickOnly) {
+    const duoPage = await ctx.newPage();
+    await installFreshStorageOnce(duoPage);
+    const duo = await runV29DuoChecks(duoPage);
+    await duoPage.close();
+    if (!duo.pass) results.pass = false;
+    results.phases.push({
+      phase: "duo-v29-site",
+      pass: duo.pass,
+      trainingOk: duo.trainingOk,
+      teamBar: duo.teamBar,
+      hardQ: duo.hardQ,
+      shots: [duo.teamShot, duo.trainShot],
+    });
     const siteJ = await runFullJourney(sitePage, URLS.site, "site");
     const legacyJ = await runFullJourney(legacyPage, URLS.legacy, "legacy");
     const br4Diffs = diffBr4(siteJ.br4BeforeReload, legacyJ.br4BeforeReload);
