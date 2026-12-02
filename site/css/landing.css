@@ -1,7 +1,7 @@
 /* Bridge Reader static landing — uses tokens.css variables only */
 
 .landing {
-  max-width: 920px;
+  max-width: 1040px;
   margin: 0 auto;
   padding: clamp(20px, 4vw, 48px) max(16px, env(safe-area-inset-left, 0px)) 72px;
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -29,14 +29,14 @@
 
 .hero-layout {
   display: grid;
-  gap: clamp(20px, 4vw, 28px);
-  align-items: start;
+  gap: clamp(8px, 2vw, 16px);
+  align-items: center;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 860px) {
   .hero-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(168px, 220px);
-    gap: clamp(16px, 3vw, 32px);
+    grid-template-columns: minmax(280px, 1.05fr) minmax(300px, 0.95fr);
+    gap: clamp(12px, 3vw, 36px);
   }
 }
 
@@ -44,69 +44,91 @@
   min-width: 0;
 }
 
-.hero h1 {
-  font-size: clamp(1.65rem, 4.2vw, 2.35rem);
-  font-weight: 800;
-  max-width: 22ch;
-  margin-bottom: 16px;
-}
-
-@media (min-width: 768px) {
-  .hero h1 {
-    max-width: 18ch;
+@media (min-width: 860px) {
+  .hero-copy {
+    order: 2;
   }
 }
 
-.hero-mascots {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: clamp(10px, 3vw, 18px);
-  padding: clamp(8px, 2vw, 12px);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
+.hero h1 {
+  font-size: clamp(1.75rem, 4.4vw, 2.6rem);
+  font-weight: 800;
+  max-width: 16ch;
+  margin-bottom: 16px;
 }
 
-@media (min-width: 768px) {
+/* Overlapping buddy pile — same in-game SVGs, posed as one group. */
+.hero-mascots {
+  position: relative;
+  height: clamp(230px, 58vw, 280px);
+  margin: 0 auto;
+  max-width: 420px;
+  width: 100%;
+}
+
+@media (min-width: 860px) {
   .hero-mascots {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    margin-top: 4px;
+    height: 340px;
+    max-width: none;
+    order: 1;
   }
 }
 
 .hero-mascot {
+  position: absolute;
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  flex: 1 1 88px;
-  min-width: 0;
-}
-
-.hero-mascot-art {
-  display: block;
-  width: clamp(72px, 22vw, 96px);
   line-height: 0;
 }
 
+.hero-mascot-art,
 .hero-mascot-art svg {
+  display: block;
   width: 100%;
   height: auto;
-  display: block;
 }
 
-.hero-mascot figcaption {
-  font-family: var(--display);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-  text-align: center;
+.is-pip {
+  width: 40%;
+  left: -2%;
+  top: 0;
+  z-index: 2;
+  transform: rotate(-16deg);
 }
+
+.is-inky {
+  width: 52%;
+  left: 24%;
+  top: 8%;
+  z-index: 4;
+}
+
+.is-scoop {
+  width: 42%;
+  right: -4%;
+  bottom: -4%;
+  z-index: 3;
+  transform: rotate(12deg);
+}
+
+@media (max-width: 859px) {
+  .is-pip { left: 1%; }
+  .is-scoop { right: 0; bottom: 0; }
+}
+
+.hero-spark {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--hi);
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  transform: rotate(45deg);
+  z-index: 5;
+}
+
+.hero-spark.s1 { top: 8%; left: 46%; width: 14px; height: 14px; }
+.hero-spark.s2 { top: 18%; right: 8%; width: 9px; height: 9px; background: var(--rose); }
+.hero-spark.s3 { bottom: 18%; left: 8%; width: 8px; height: 8px; background: var(--l1); }
 
 .hero .sub {
   font-size: clamp(1rem, 2vw, 1.12rem);
