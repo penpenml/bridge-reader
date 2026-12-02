@@ -16,8 +16,9 @@ python3 -m http.server 8765
 
 Open:
 
-- **Modular v28 (canonical):** http://127.0.0.1:8765/site/
-- **GitHub Pages entry redirect:** http://127.0.0.1:8765/ → `site/`
+- **Landing (canonical entry):** http://127.0.0.1:8765/site/
+- **Playable demo:** http://127.0.0.1:8765/site/play.html
+- **GitHub Pages:** http://127.0.0.1:8765/ → redirects to `site/` (landing)
 - **Frozen monoliths (reference only):** `legacy/story-world-v27.html`, `legacy/story-world-v28.html`
 
 ES modules require HTTP (not `file://`).
@@ -29,9 +30,10 @@ bridge-reader/
   index.html          # GitHub Pages root → redirects to site/
   .nojekyll           # disable Jekyll on Pages
   legacy/             # frozen HTML snapshots (not maintained after cutover)
-  site/               # playable modular v28 (no build step)
-    index.html
-    css/              # tokens, reader, world, game, act
+  site/               # landing + playable modular build (no build step)
+    index.html        # static landing page
+    play.html         # game shell (was index.html)
+    css/              # tokens, reader, world, game, act, duo, landing
     js/
       boot.js         # module entry
       store.js        # br4_* localStorage wrapper
@@ -59,8 +61,8 @@ See Project store: `/cursor/stores/self/internal/smoke-checklist.md` (or run the
 
 Quick checks used for PR 2:
 
-- [x] `GET /` and `GET /site/` return 200 over `python3 -m http.server`
-- [x] Headless load: `document.documentElement.worldon`, map thumb SVG in `#screen` (opens on map like v28)
+- [x] `GET /` and `GET /site/` return 200 (landing) over `python3 -m http.server`
+- [x] `GET /site/play.html` loads the game (`document.documentElement.worldon`, map in `#screen`)
 
 ### Parity check (`site/` vs `legacy/story-world-v28.html`)
 
@@ -71,7 +73,7 @@ npm install
 npm run demo-check
 ```
 
-Playwright opens both URLs, compares map HUD (`gprog` / `gpgoal`), next-pin `.next`, and `br4_*` shapes for fresh load and newsroom-cleared save. Screenshots land in the Project store `media/` (override with `DEMO_CHECK_MEDIA=/path`).
+Playwright checks the landing CTA → `play.html`, then opens `site/play.html` and `legacy/story-world-v29.html`, comparing map HUD, training hotspots, duo v29 behavior, reader UI, and `br4_*` parity. Screenshots land in the Project store `media/` (override with `DEMO_CHECK_MEDIA=/path`).
 
 Full manual checklist (map, reader, game, act, persistence) is in the store doc; run before release.
 

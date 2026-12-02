@@ -3,41 +3,137 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Gerontonomia Story</title>
-  <meta name="claude:viewport-fit-sides" content="cover">
+  <title>Bridge Reader</title>
+  <meta name="description" content="Stay with the real article. Get help at the word that stops you. A browser demo around one New York Times article.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap">
   <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/reader.css">
-  <link rel="stylesheet" href="css/world.css">
-  <link rel="stylesheet" href="css/game.css">
-  <link rel="stylesheet" href="css/act.css">
-  <link rel="stylesheet" href="css/duo.css">
+  <link rel="stylesheet" href="css/landing.css">
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
+<div class="landing">
+  <header class="landing-header">
     <div class="brand">Bridge <mark>Reader</mark></div>
-    <button class="toggle" id="zhToggle" aria-pressed="false">中文提示</button>
-  </div>
-  <div class="dots" id="dots" aria-hidden="true"></div>
-  <main class="card" id="screen" aria-live="polite"></main>
-  <div class="nav" id="nav">
-    <button class="btn" id="back">Back</button>
-    <span class="why" id="why"></span>
-    <button class="btn primary" id="next">Next</button>
-  </div>
+  </header>
+
+  <section class="hero" aria-labelledby="hero-heading">
+    <div class="hero-layout">
+      <div class="hero-copy">
+        <h1 id="hero-heading">Stay with the real article. Get help at the word that stops you.</h1>
+        <p class="sub">A short demo of Bridge Reader, built around one New York Times article. No sign-in. No timer.</p>
+        <div class="cta-row">
+          <a class="cta-primary" id="cta-play" href="play.html">Enter the story world</a>
+        </div>
+        <p class="demo-note">Opens in your browser. Progress stays on this device.</p>
+      </div>
+      <div class="hero-mascots" aria-hidden="true">
+        <span class="hero-spark s1"></span>
+        <span class="hero-spark s2"></span>
+        <span class="hero-spark s3"></span>
+        <figure class="hero-mascot is-pip"><span class="hero-mascot-art"><svg viewBox="0 0 100 100"><g transform="translate(50 96) scale(0.98) translate(-50 -96)"><path d="M42 90v6M58 90v6" stroke="#E07F22" stroke-width="3" stroke-linecap="round"/><path d="M47 42Q50 28 53 42" fill="#F59A3C" stroke="#1B1530" stroke-width="2"/><ellipse cx="25" cy="70" rx="6" ry="12" fill="#E07F22" stroke="#1B1530" stroke-width="2" transform="rotate(20 25 70)"/><ellipse cx="75" cy="70" rx="6" ry="12" fill="#E07F22" stroke="#1B1530" stroke-width="2" transform="rotate(-20 75 70)"/><circle cx="50" cy="67" r="26" fill="#F59A3C" stroke="#1B1530" stroke-width="2.5"/><ellipse cx="50" cy="76" rx="15" ry="12" fill="#FFD9A8"/><circle cx="41" cy="61" r="5.6" fill="#fff" stroke="#1B1530" stroke-width="1.5"/><circle cx="59" cy="61" r="5.6" fill="#fff" stroke="#1B1530" stroke-width="1.5"/><circle cx="41.8" cy="61.8" r="3.1" fill="#1B1530"/><circle cx="59.8" cy="61.8" r="3.1" fill="#1B1530"/><path d="M44 66h12l-6 9z" fill="#F2C14E" stroke="#1B1530" stroke-width="1.5" stroke-linejoin="round"/></g></svg></span></figure>
+        <figure class="hero-mascot is-inky"><span class="hero-mascot-art"><svg viewBox="0 0 100 100"><g transform="translate(50 96) scale(0.98) translate(-50 -96)"><ellipse cx="40" cy="94" rx="7" ry="3.5" fill="#2E55B0"/><ellipse cx="60" cy="94" rx="7" ry="3.5" fill="#2E55B0"/><path d="M50 24C60 40 78 52 78 70a28 25 0 0 1-56 0C22 52 40 40 50 24Z" fill="#4C7BE0" stroke="#1B1530" stroke-width="2.5"/><ellipse cx="37" cy="60" rx="4.5" ry="8" fill="#fff" opacity=".35"/><circle cx="41" cy="64" r="5.6" fill="#fff" stroke="#1B1530" stroke-width="1.5"/><circle cx="59" cy="64" r="5.6" fill="#fff" stroke="#1B1530" stroke-width="1.5"/><circle cx="41.8" cy="64.8" r="3.1" fill="#1B1530"/><circle cx="59.8" cy="64.8" r="3.1" fill="#1B1530"/><path d="M43 72Q50 82 57 72" fill="none" stroke="#1B1530" stroke-width="2.2" stroke-linecap="round"/></g></svg></span></figure>
+        <figure class="hero-mascot is-scoop"><span class="hero-mascot-art"><svg viewBox="0 0 100 100"><g transform="translate(50 96) scale(0.98) translate(-50 -96)"><ellipse cx="75" cy="86" rx="14" ry="7" fill="#F07A2B" stroke="#1B1530" stroke-width="2" transform="rotate(-30 75 86)"/><ellipse cx="84" cy="80" rx="5" ry="4" fill="#fff" transform="rotate(-30 84 80)"/><ellipse cx="50" cy="88" rx="18" ry="9" fill="#F07A2B" stroke="#1B1530" stroke-width="2"/><path d="M29 50l4-24 14 16zM71 50l-4-24-14 16z" fill="#F07A2B" stroke="#1B1530" stroke-width="2" stroke-linejoin="round"/><path d="M33 44l2-11 7 8zM67 44l-2-11-7 8z" fill="#FFB3C1"/><circle cx="50" cy="63" r="24" fill="#F07A2B" stroke="#1B1530" stroke-width="2.5"/><ellipse cx="40" cy="72" rx="11" ry="8" fill="#fff"/><ellipse cx="60" cy="72" rx="11" ry="8" fill="#fff"/><circle cx="50" cy="69" r="3" fill="#1B1530"/><circle cx="41" cy="56" r="5.6" fill="#fff" stroke="#1B1530" stroke-width="1.5"/><circle cx="59" cy="56" r="5.6" fill="#fff" stroke="#1B1530" stroke-width="1.5"/><circle cx="41.8" cy="56.8" r="3.1" fill="#1B1530"/><circle cx="59.8" cy="56.8" r="3.1" fill="#1B1530"/><path d="M44 70Q50 78 56 70" fill="none" stroke="#1B1530" stroke-width="2" stroke-linecap="round"/></g></svg></span></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="bind" aria-label="Why this exists">
+    <p>Many ESL readers are stuck between grade-level texts they cannot finish and tools that rewrite or finish the work for them.</p>
+    <p>Bridge Reader keeps the writer’s words in front of you, offers help at the exact word that stops you, and wraps the same article in a story world so you can explore, act ideas out, and come back to check the vocabulary later.</p>
+  </section>
+
+  <section class="features" aria-labelledby="features-heading">
+    <h2 id="features-heading" class="section-title">What this demo does</h2>
+
+    <article class="feature">
+      <div class="feature-visual">
+        <img src="img/feat-lens.png" alt="Original article text with Plain lens highlighting a sentence" loading="lazy" decoding="async">
+      </div>
+      <div>
+        <h3>The writer’s words stay the default</h3>
+        <p>You read the original article. Easier wording is a lens you turn on — Plain or Gist — not a different text you get stuck in.</p>
+      </div>
+    </article>
+
+    <article class="feature">
+      <div class="feature-visual">
+        <img src="img/feat-word.png" alt="Word card with meaning and Chinese gloss" loading="lazy" decoding="async">
+      </div>
+      <div>
+        <h3>Help at the exact stuck word</h3>
+        <p>Tap a hard word in the article for a short card: meaning, a Chinese gloss, an example, and a ladder from a kid word to the grown-up one. This build includes <strong>91</strong> authored word cards.</p>
+      </div>
+    </article>
+
+    <article class="feature">
+      <div class="feature-visual">
+        <img src="img/feat-map.png" alt="Seven-place story map around the article" loading="lazy" decoding="async">
+      </div>
+      <div>
+        <h3>A story world around that same article</h3>
+        <p>Visit <strong>seven places</strong> on a map, talk to people in the news, then open the real paragraphs that belong to each place. After training you can wander — there is no countdown clock.</p>
+        <ul>
+          <li><strong>Act it out:</strong> short drag-and-drop rounds that let you feel hard ideas with your hands (for example, sharing a pie for “zero-sum”).</li>
+          <li><strong>Nova &amp; Quinn:</strong> a reporter who helps you choose where to go next, and a critic who asks authored “hard questions” about evidence and sources. Answers go into Quinn’s question deck. No wrong answers — all scripted, not AI.</li>
+        </ul>
+      </div>
+    </article>
+  </section>
+
+  <section class="session" aria-labelledby="session-heading">
+    <h2 id="session-heading" class="section-title">A session, step by step</h2>
+    <ol>
+      <li>Pick a mascot and step through a short training path in the Newsroom.</li>
+      <li>Travel the map and talk to people at each place.</li>
+      <li>Read the real article paragraphs where they belong in the story.</li>
+      <li>Use the red sheet and optional quiz when you finish a part — spaced review lives in this browser.</li>
+    </ol>
+    <p class="aside">No timer. Explore after training at your own pace.</p>
+  </section>
+
+  <section class="also" aria-labelledby="also-heading">
+    <h2 id="also-heading" class="section-title">Also in the demo</h2>
+    <ul>
+      <li>Plain, Gist, Structure, and Deep reading lenses</li>
+      <li>Make it mine — your words or drawing shown first later</li>
+      <li>Highlights, underlines, and comments on selected text</li>
+      <li>Red sheet + later quiz with spaced review (0, 1, 3, 7, 14 days)</li>
+      <li>Optional preview, prediction, logic question, and short summary</li>
+      <li>Studio, stars, and reporter ranks (kept small)</li>
+      <li>Chief Hornbeak if you rush — still no clock to beat</li>
+      <li>Optional 中文 hints in the demo (toggle in the game)</li>
+    </ul>
+  </section>
+
+  <section class="audience" aria-labelledby="audience-heading">
+    <h2 id="audience-heading" class="section-title">Who it’s for</h2>
+    <p>Parents, tutors, and cram schools helping ESL students in grades 3–8 with grade-level reading. This page is a prototype demo — not a class roster or account system.</p>
+  </section>
+
+  <section class="honest" aria-labelledby="honest-heading">
+    <h2 id="honest-heading">Honest demo note</h2>
+    <p>This build uses one hardcoded New York Times article and authored word cards. Progress is saved only in this browser. There is no sign-in and <strong>no AI</strong> in this demo — help is scripted content, not a live model.</p>
+  </section>
+
+  <footer class="landing-footer">
+    <span>Bridge Reader · prototype demo</span>
+    <a href="play.html">Open the story world</a>
+    <a href="https://github.com/penpenml/bridge-reader">GitHub</a>
+  </footer>
 </div>
-<div class="floatbar" id="floatbar" hidden>
-  <button class="lay" data-layer="p" aria-pressed="false"><i style="background:var(--hi)"></i>Plain</button>
-  <button id="pageBtn" aria-pressed="false">Whole page</button>
-  <span class="fsep"></span>
-  <button class="lay" data-layer="g" aria-pressed="false"><i style="background:var(--rose)"></i>Gist</button>
-  <button class="lay" data-layer="s" aria-pressed="false" id="structBtn" hidden><i style="background:var(--legend)"></i>Structure</button>
-</div>
-<div id="lens" hidden><span class="ltag" id="ltag"></span><button id="lgrip" aria-label="Move the lens">↕</button></div>
-<div class="overlay" id="overlay" hidden></div>
-<div class="toast" id="toast" hidden></div>
-<script type="module" src="js/boot.js"></script>
+<script>
+(function () {
+  function hasSave() {
+    try {
+      return !!(localStorage.getItem("br4_world") || localStorage.getItem("br4_game"));
+    } catch (e) {
+      return false;
+    }
+  }
+  var label = hasSave() ? "Continue the story" : "Enter the story world";
+  var a = document.getElementById("cta-play");
+  if (a) a.textContent = label;
+})();
+</script>
 </body>
 </html>
