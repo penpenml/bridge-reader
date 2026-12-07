@@ -144,6 +144,44 @@
   margin-top: 12px;
 }
 
+.promo {
+  margin: 0 0 clamp(32px, 5vw, 48px);
+}
+
+.promo-frame {
+  margin: 0;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--sunk);
+  overflow: hidden;
+  line-height: 0;
+}
+
+.promo-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(62vw, 560px);
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #0b1020;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .promo-video {
+    background: #050814;
+  }
+}
+
+:root[data-theme="dark"] .promo-video {
+  background: #050814;
+}
+
+.promo-video:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .cta-row {
   display: flex;
   flex-wrap: wrap;

@@ -808,12 +808,31 @@ async function runLandingChecks(ctx) {
   out.checks.noWorldon = await page.evaluate(
     () => !document.documentElement.classList.contains("worldon")
   );
+  out.checks.promoVideo = await page.evaluate(() => {
+    const v = document.querySelector("video.promo-video");
+    if (!v) return { ok: false, reason: "missing" };
+    const src =
+      v.querySelector("source")?.getAttribute("src") || v.getAttribute("src") || "";
+    return {
+      ok:
+        v.hasAttribute("controls") &&
+        v.hasAttribute("muted") &&
+        v.hasAttribute("playsinline") &&
+        v.getAttribute("preload") === "metadata" &&
+        !!v.getAttribute("poster") &&
+        /bridge-reader-promo\.mp4$/.test(src) &&
+        !v.hasAttribute("autoplay"),
+      src,
+      poster: v.getAttribute("poster"),
+    };
+  });
   const freshOk =
     out.checks.hasBridgeReader &&
     out.checks.ctaHref === "play.html" &&
     /Enter the story world/i.test(out.checks.ctaTextFresh || "") &&
     out.checks.noBoot &&
-    out.checks.noWorldon;
+    out.checks.noWorldon &&
+    out.checks.promoVideo?.ok === true;
   await page.close();
 
   const continuePage = await ctx.newPage();
