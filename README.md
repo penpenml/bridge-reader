@@ -2,6 +2,10 @@
 
 K-12 AI-assisted English reading app for ESL kids — adjustable word difficulty, story world, and embodied vocabulary practice (“Act it out”). Latest playable build is **v28** (v27 game layer + act-it-out beats).
 
+[![Bridge Reader promo — Real news, made readable](site/media/bridge-reader-promo-poster.png)](https://penpenml.github.io/bridge-reader/site/media/bridge-reader-promo.mp4)
+
+Watch the promo (mp4) or open the **[live demo](https://penpenml.github.io/bridge-reader/)**.
+
 - **Live (after merge + GitHub Pages):** https://penpenml.github.io/bridge-reader/
 - **This repo:** [penpenml/bridge-reader](https://github.com/penpenml/bridge-reader)
 
@@ -33,6 +37,7 @@ bridge-reader/
   site/               # landing + playable modular build (no build step)
     index.html        # static landing page
     play.html         # game shell (was index.html)
+    media/            # promo mp4 + poster (served by Pages)
     css/              # tokens, reader, world, game, act, duo, landing
     js/
       boot.js         # module entry
